@@ -11,7 +11,7 @@
 
 ## 🌟 Overview
 
-**Innovation Labs Fall 2025** is a collaborative AI competition hosted by the **MSOE AI Club (MAIC)** in partnership with **Persistent Systems**, an international software and AI consulting company.
+**Innovation Labs Spring 2026** is a collaborative AI competition hosted by the **MSOE AI Club (MAIC)** in partnership with **Persistent Systems**, an international software and AI consulting company.
 
 This semester-long experience challenges students to **design and deliver AI automations for real industries** — with a focus on **Insurance, Investment, and Healthcare Operations**. Participants will work closely with **Persistent Systems mentors**, gain hands-on experience with **enterprise AI tooling**, and learn to build solutions that bridge technical and business value.
 
