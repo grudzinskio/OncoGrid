@@ -4,8 +4,7 @@
 
 **🗓 Thursday, Feburary 19th, 2026**  
 **🕡 6:30 PM CST**  
-**📍 Direct Supply ITC & Online (Hybrid)**  
-**🔗 [Join via Google Meet](https://meet.google.com/oht-xogm-ozs)**
+**📍 Direct Supply ITC**  
 
 ---
 
