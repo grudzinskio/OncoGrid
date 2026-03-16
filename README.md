@@ -1,26 +1,53 @@
 # Defibrillating Databricks
 
-## Setup
+An AI-powered Population Health Management Intelligence system that tracks cancer prevalence and geographic distribution to help public health teams, hospital planners, and policymakers proactively allocate resources. Built on Databricks as part of the MSOE AI Club Innovation Labs Spring 2026 with Persistent Systems.
+
+## Project Structure
+
+```
+├── app/
+│   ├── backend/          # Backend API
+│   └── frontend/         # Frontend UI
+├── notebooks/
+│   └── EDA.ipynb         # Exploratory data analysis
+├── .env.example          # Environment variable template
+├── pyproject.toml        # Project config and dependencies
+└── uv.lock               # Locked dependency versions
+```
+
+## Getting Started
+
+### 1. Install uv
 
 ```bash
 pip install uv
 ```
 
-### Install dependencies
+### 2. Clone and install dependencies
 
 ```bash
+git clone https://gitlab.com/msoe.edu/eecs/dspracticum/2026-spring/EPlanExam2.git
+cd EPlanExam2
 uv sync
 ```
 
-This will automatically install Python 3.12 (if needed) and all project dependencies into a virtual environment.
+This creates a `.venv`, installs Python 3.12, and installs all dependencies.
 
-### Run a script
+### 3. Configure environment variables
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env` with your Databricks credentials.
+
+### 4. Run a script
 
 ```bash
 uv run python <script.py>
 ```
 
-### Add a new dependency
+### 5. Add a new dependency
 
 ```bash
 uv add <package>
@@ -28,7 +55,5 @@ uv add <package>
 
 ## Data
 
-Link to download datasets: https://www.johnsnowlabs.com/marketplace/cancer-statistics-data-package/
-
-Used Datasets:
-
+- [John Snow Labs - Cancer Statistics Data Package](https://www.johnsnowlabs.com/marketplace/cancer-statistics-data-package/)
+- [Kaggle - US Cancer Analysis](https://www.kaggle.com/)
