@@ -54,3 +54,6 @@ Thumbs.db
 # Claude
 .claude/
 CLAUDE.md
+
+# raw data folder
+data/raw/

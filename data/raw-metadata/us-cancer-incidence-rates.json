@@ -1,0 +1,115 @@
+{
+  "name":"us-cancer-incidence-rates",
+  "title":"US Cancer Incidence Rates",
+  "description":"The US Cancer Incidence Rates dataset includes data about cancer occurrence estimates for various cancer sites among men and women under age 18 in the United States by race and Hispanic origin between 1990 and 2014.",
+  "documentation":"The US Cancer Incidence Rates dataset lists numbers of new cancer cases per one hundred thousand population in the United States by gender, race and Hispanic origin.\n\nThe dataset covers various cancer sites including lung and bronchus, colon and rectum, prostate, Breast, cervix uteri, corpus and uterus, ovary, oral cavity and pharynx, stomach, pancreas, urinary bladder, non-hodgkin lymphoma and leukemia.\nIt covers also main US races, data not shown if the rate is based on fewer than 16 cases for the time interval. The trend is not shown if it is based on fewer than 10 cases for at least 1 year within the time interval.\nEstimates for the American Indian or Alaska Native populations are based on the Contract Health Service Delivery Area (CHSDA) counties within The Surveillance, Epidemiology, and End Results (SEER) areas.\nHispanic data exclude cases from Alaska. The race groups, white, black, Asian or Pacific Islander, and American Indian or Alaska Native, include persons of Hispanic and non-Hispanic origin. Persons of Hispanic origin may be of any race. The North American Association of Central Cancer Registries (NAACCR) Hispanic Identification Algorithm was used on a combination of variables to classify cases as Hispanic for analytic purposes.\n\nAnnual Percent Change (APC) was calculated by fitting a linear regression model to the natural logarithm of the yearly rates from 1990 through 2014.",
+  "date_created":"2018-08-09",
+  "last_updated":"2018-08-09",
+  "version":"2018-08-09",
+  "update_frequency":"Irregular",
+  "temporal_coverage":"1990 to 2014",
+  "spatial_coverage":"United States",
+  "complexity":"Simple",
+  "license":"John Snow Labs Standard License",
+  "sources":[
+    {
+      "title":"John Snow Labs"
+    },
+    {
+      "title":"US National Center for Health Statistics"
+    }
+  ],
+  "contributors":[
+    {
+      "title":"John Snow Labs",
+      "email":"support@JohnSnowLabs.com",
+      "uri":"http://www.JohnSnowLabs.com",
+      "role":"author"
+    }
+  ],
+  "source_license_requirements":"N/A",
+  "citation":"N/A",
+  "keywords":[
+    "US Cancer by Gender",
+    "US Cancer by Race",
+    "US Cancer by Hispanic Origin",
+    "US Cancer Incidence",
+    "US Cancer Incidence",
+    "US Cancer",
+    "Cancer Incidence Rates",
+    "Cancer Incidence",
+    "Cancer Incidence by Site"
+  ],
+  "other_titles":[
+    "Cancer Incidence Rates in The United States",
+    "US Cancer Incidence Rates by Site"
+  ],
+  "resources":[
+    {
+      "path":"data.csv",
+      "name":"us-cancer-incidence-rates-csv",
+      "format":"csv",
+      "mediatype":"text/csv",
+      "schema":{
+        "fields":[
+          {
+            "name":"Cancer_Site",
+            "description":"The exact cancer site",
+            "type":"string",
+            "constraints":{
+              "required":true
+            }
+          },
+          {
+            "name":"Gender",
+            "description":"Gender of the population group",
+            "type":"string",
+            "constraints":{
+              "enum":[
+                "Male",
+                " Female",
+                " All persons"
+              ],
+              "required":true
+            }
+          },
+          {
+            "name":"Race_and_Hispanic_Origin",
+            "description":"Race and hispanic origin of the population group",
+            "type":"string"
+          },
+          {
+            "name":"Year",
+            "description":"Year of incidence rate",
+            "type":"date",
+            "format":"any",
+            "constraints":{
+              "required":true
+            }
+          },
+          {
+            "name":"Number_of_New_Cases_Per_One_Hundred_Thousand_Population",
+            "description":"Cancer incidence rate for the concerned population group by site.",
+            "type":"number",
+            "constraints":{
+              "level":"Ratio"
+            }
+          },
+          {
+            "name":"Annual_Percent_Change",
+            "description":"Annual Percent Change (APC) of the cancer incidence rate.",
+            "type":"number",
+            "constraints":{
+              "level":"Ratio"
+            }
+          },
+          {
+            "name":"Is_Annual_Percent_Change_Significantly_Different_From_Zero",
+            "description":"Precise if the Annual Percent Change (APC) is significantly different from zero (p < 0.05)",
+            "type":"boolean"
+          }
+        ]
+      }
+    }
+  ]
+}

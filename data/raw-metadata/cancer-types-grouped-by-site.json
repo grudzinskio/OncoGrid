@@ -1,0 +1,156 @@
+{
+  "name":"cancer-types-grouped-by-site",
+  "title":"Cancer Types Grouped by Site",
+  "description":"This registry contains data on Age-Adjusted Incidence Rates and Confidence Intervals for Cancer types grouped by tumor site. Rates are per 100,000 persons and are age-adjusted to the 2000 U.S. standard population (19 age groups - Census P25-1130). Since 1994, CDC\u2019s National Program of Cancer Registries (NPCR) has funded state cancer registries to collect population-based cancer incidence data under Public Law 102-515, the Cancer Registries Amendment Act.",
+  "documentation":"Since 1994, CDC\u2019s National Program of Cancer Registries (NPCR) has funded state cancer registries to collect population-based cancer incidence data under Public Law 102-515, the Cancer Registries Amendment Act. One of NPCR\u2019s goals is to release these data to public health planners and others to monitor the burden of disease and to implement cancer prevention and control programs. Starting in 2001, NPCR began receiving data annually from funded programs with the goals of establishing the quality of the data and eventually releasing the data for use in public health planning. One of NPCR\u2019s goals is to release these data to public health planners and others to monitor the burden of disease and to implement cancer prevention and control programs. Starting in 2001, NPCR began receiving data annually from funded programs with the goals of establishing the quality of the data and eventually releasing the data for use in public health planning.\n\nData from the United States Cancer Statistics Incidence and Mortality Web-based Report provide a basis for research, cancer control planning, health communications, and policy development efforts. Below are examples that illustrate these potential data uses\n\n  - Describing the variability in cancer incidence and death rates across different populations and identifying patterns.\n  - Determining differences in the cancer burden in similar states or regions to guide planning efforts for cancer control programs. \n  - Identifying populations at risk for certain cancers and developing effective, evidence-based cancer prevention and control activities for these groups based on identifying populations at risk for certain cancers.\n  - Helping design, implement, and expand comprehensive cancer control efforts.\n  - Providing information for a national database of cancer incidence and mortality data that can be used in conducting data linkages and designing special studies.\n  - Responding to community and media inquiries about cancer incidence and cancer mortality.\n  - Developing Web-based resources to help state health departments plan effective cancer prevention and control activities.\n  - Developing culturally sensitive and linguistically appropriate materials to communicate with diverse racial and ethnic audiences.\n  - Developing guidelines, policy, or legislation to strengthen or enhance cancer control efforts.\n  - Conducting special studies to advance clinical, epidemiologic, and health services research.\n  - Providing information to help state registries improve the quality and usefulness of their data and to link with other databases.\n  - Setting priorities for allocating health resources.",
+  "date_created":"1999-01-01",
+  "last_updated":"2019-08-02",
+  "version":"2019-08-02",
+  "update_frequency":"Annual",
+  "temporal_coverage":"1999-2016",
+  "spatial_coverage":"United States",
+  "complexity":"Simple",
+  "license":"John Snow Labs Standard License",
+  "sources":[
+    {
+      "title":"John Snow Labs"
+    },
+    {
+      "title":"Centers for Disease Control and Prevention (CDC)"
+    }
+  ],
+  "contributors":[
+    {
+      "title":"John Snow Labs",
+      "email":"support@JohnSnowLabs.com",
+      "uri":"http://www.JohnSnowLabs.com",
+      "role":"author"
+    }
+  ],
+  "source_license_requirements":"N/A",
+  "citation":"N/A",
+  "keywords":[
+    "Community Health",
+    "Cancer Statistics",
+    "Cancer Registry"
+  ],
+  "other_titles":[
+    "United States Cancer Statistics",
+    "Cancer Registry by Tumor Site"
+  ],
+  "resources":[
+    {
+      "path":"data.csv",
+      "name":"cancer-types-grouped-by-site-csv",
+      "format":"csv",
+      "mediatype":"text/csv",
+      "schema":{
+        "fields":[
+          {
+            "name":"Data_Collection_Starting_Year",
+            "description":"Year in which the data collection is started",
+            "type":"date",
+            "format":"any"
+          },
+          {
+            "name":"Data_Collection_Ending_Year",
+            "description":"Year in which the data collection is ended",
+            "type":"date",
+            "format":"any"
+          },
+          {
+            "name":"Cancer_Frequency_Based_on_Race_And_Ethnicity",
+            "description":"A basic measure of disease frequency, which takes into account the number of cases or deaths and the size of a population.",
+            "type":"string",
+            "constraints":{
+              "required":true
+            }
+          },
+          {
+            "name":"Gender",
+            "description":"Gender of patient",
+            "type":"string",
+            "constraints":{
+              "required":true
+            }
+          },
+          {
+            "name":"Cancer_Organ_Site",
+            "description":"Require",
+            "type":"string"
+          },
+          {
+            "name":"Cancer_Event_Type",
+            "description":"Type of Event, i.e., incidence or mortality",
+            "type":"string",
+            "constraints":{
+              "required":true
+            }
+          },
+          {
+            "name":"Age_Adjusted_Lower_Confidence_Interval",
+            "description":"Age adjusted lower range of values for a rate that will include the true value of the rate a given percentage of the time. CI stands for Confidence Interval, which is a range of values for a measure constructed so that the range has a specified probability (often, but not necessarily, 95%) of including the true value of the measure",
+            "type":"number",
+            "constraints":{
+              "level":"Ratio"
+            }
+          },
+          {
+            "name":"Age_Adjusted_Upper_Confidence_Interval",
+            "description":"Age adjusted upper range of values for a rate that will include the true value of the rate a given percentage of the time. CI stands for Confidence Interval, which is a range of values for a measure constructed so that the range has a specified probability (often, but not necessarily, 95%) of including the true value of the measure",
+            "type":"number",
+            "constraints":{
+              "level":"Ratio"
+            }
+          },
+          {
+            "name":"Age_Adjusted_Mortality_Rate",
+            "description":"Incidence or mortality rate adjusted to the age distribution of a standard population to allow for comparison among populations with different age distributions; for example, rates are age-adjusted to the 2000 U.S. standard population.",
+            "type":"number",
+            "constraints":{
+              "level":"Ratio"
+            }
+          },
+          {
+            "name":"Count_of_People_Diagnosed_With_Cancer",
+            "description":"The number of people diagnosed with cancer in a given time period.",
+            "type":"string"
+          },
+          {
+            "name":"Population_in_Census_Division",
+            "description":"The number of inhabitants of a given geographic area.",
+            "type":"integer",
+            "constraints":{
+              "level":"Ratio",
+              "required":true
+            }
+          },
+          {
+            "name":"Crude_Lower_Confidence_Interval",
+            "description":"A lower range of values for a rate that will include the true value of the rate a given percentage of the time. CI stands for Confidence Interval, which is a range of values for a measure constructed so that the range has a specified probability (often, but not necessarily, 95%) of including the true value of the measure",
+            "type":"number",
+            "constraints":{
+              "level":"Ratio"
+            }
+          },
+          {
+            "name":"Crude_Upper_Confidence_Interval",
+            "description":"An upper range of values for a rate that will include the true value of the rate a given percentage of the time. CI stands for Confidence Interval, which is a range of values for a measure constructed so that the range has a specified probability (often, but not necessarily, 95%) of including the true value of the measure",
+            "type":"number",
+            "constraints":{
+              "level":"Ratio"
+            }
+          },
+          {
+            "name":"Crude_Mortality_Rate",
+            "description":"The absolute number of cases or deaths in a given population during a given time frame divided by the population in the given geographic area. No adjustments are made when a crude rate is presented.",
+            "type":"number",
+            "constraints":{
+              "level":"Ratio"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
