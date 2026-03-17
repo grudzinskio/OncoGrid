@@ -2,6 +2,14 @@
 
 An AI-powered Population Health Management Intelligence system that tracks cancer prevalence and geographic distribution to help public health teams, hospital planners, and policymakers proactively allocate resources. Built on Databricks as part of the MSOE AI Club Innovation Labs Spring 2026 with Persistent Systems.
 
+Not a clinical tool. The recommendations are for planning and resource allocation, not diagnosis.
+
+Main Purposes:
+1. Geographic clustering — Identify geographic hotspots and patterns in cancer distribution
+2. Trend forecasting — Predict future cancer incidence rates based on historical trends                                       
+3. Resource allocation — Scenario-based recommendations for where to allocate healthcare resources
+
+
 ## Project Structure
 
 ```
