@@ -247,24 +247,51 @@ Clustering results — maps each state to a cluster with all features and model 
 - `GET /geo-info/assignments` — all state assignments with features
 - `GET /geo-info/assignments/{state}` — single state lookup
 
-### 9. Forecast Inputs (Not Created)
+### 9. Forecast Inputs
 
 **Table:** `defibrillating_databricks.cancer_data.forecast_inputs`
-**Used by:** `notebooks/ml/train_forecasting_models.ipynb`
+**Created by:** `notebooks/delta_tables/create_delta_tables.ipynb`
 
-Time series data formatted for forecasting models.
+Time series data formatted for forecasting models. Filtered from `states_incidence_mortality` to `race = 'All Races'` and `event_type = 'Incidence'`.
 
 | Column | Type | Description |
 |--------|------|-------------|
 | state | string | US state name |
 | cancer_site | string | Cancer type |
 | gender | string | Male, Female, or Both |
-| year | date | Data year |
-| age_adjusted_rate | number | Age-adjusted rate per 100k |
+| year | int | Data year |
+| age_adjusted_rate | double | Age-adjusted rate per 100k |
 
 **Used in project:**
 - Input for the forecasting models in `notebooks/ml/train_forecasting_models.ipynb`
-- Will be served by the backend forecasting API endpoints once built
+
+### 10. State Forecasts
+
+**Table:** `defibrillating_databricks.cancer_data.state_forecasts`
+**Created by:** `notebooks/ml/train_forecasting_models.ipynb`
+
+Combined historical + 5-year forecast rows for all valid series. Each series includes the best model selection and confidence intervals for forecast years.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| state | string | US state name |
+| cancer_site | string | Cancer organ site |
+| gender | string | Gender filter |
+| year | int | Historical or forecast year |
+| age_adjusted_rate | double | Actual (historical) or predicted (forecast) rate per 100k |
+| rate_lower | double | Lower 95% CI (null for historical rows) |
+| rate_upper | double | Upper 95% CI (null for historical rows) |
+| is_forecast | boolean | False for historical, True for forecast |
+| best_model | string | "log_linear", "auto_arima", or "prophet" |
+| mae | double | Cross-validation MAE of the best model |
+| trained_at | timestamp | When the forecast was generated |
+
+**Used in project:**
+
+**API endpoints:**
+- `GET /forecasting/filters` — available states, cancer sites, genders
+- `GET /forecasting/series?state=X` — single series with historical + forecast + CI
+- `GET /forecasting/compare?states=X,Y` — side-by-side state comparison
 
 ## Viewing metadata
 

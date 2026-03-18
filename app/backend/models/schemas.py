@@ -29,3 +29,29 @@ class AllAssignmentsResponse(BaseModel):
     silhouette_score: float
     trained_at: datetime
     assignments: list[StateClusterAssignment]
+
+
+# Forecasting models
+
+class ForecastPoint(BaseModel):
+    year: int
+    age_adjusted_rate: float
+    rate_lower: float | None
+    rate_upper: float | None
+    is_forecast: bool
+
+
+class ForecastSeries(BaseModel):
+    state: str
+    cancer_site: str
+    gender: str
+    best_model: str
+    mae: float
+    cluster_id: int | None
+    data_points: list[ForecastPoint]
+
+
+class ForecastFilters(BaseModel):
+    states: list[str]
+    cancer_sites: list[str]
+    genders: list[str]
