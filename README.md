@@ -5,7 +5,7 @@ An AI-powered Population Health Management Intelligence system that tracks cance
 Not a clinical tool. The recommendations are for planning and resource allocation, not diagnosis.
 
 Main Purposes:
-1. Geographic clustering — Identify geographic hotspots and patterns in cancer distribution
+1. Geographic Information — Identify geographic hotspots and patterns in cancer distribution, utilizes clustering states
 2. Trend forecasting — Predict future cancer incidence rates based on historical trends                                       
 3. Resource allocation — Scenario-based recommendations for where to allocate healthcare resources
 

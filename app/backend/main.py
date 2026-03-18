@@ -2,11 +2,11 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
-from app.backend.routers import clusters, forecasts, simulations
+from app.backend.routers import geo_info, forecasting, simulations
 
 app = FastAPI(
     title="Cancer Data Intelligence API",
-    description="Population health management intelligence system — forecasts, simulations, and clustering for cancer data.",
+    description="Population health management intelligence system — forecasting, simulations, and clustering for cancer data.",
     version="0.1.0",
 )
 
@@ -17,9 +17,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(forecasts.router)
+app.include_router(forecasting.router)
 app.include_router(simulations.router)
-app.include_router(clusters.router)
+app.include_router(geo_info.router)
 
 
 @app.get("/")

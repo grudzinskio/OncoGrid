@@ -8,7 +8,7 @@ from app.backend.models.schemas import (
 )
 from app.backend.services.clients.databricks_client import databricks_client
 
-router = APIRouter(prefix="/clusters", tags=["clusters"])
+router = APIRouter(prefix="/geo-info", tags=["geo-info"])
 
 METADATA_COLS = {
     "state", "cluster_id", "n_clusters", "silhouette_score", "trained_at",
