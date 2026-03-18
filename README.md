@@ -1,5 +1,15 @@
 # Defibrillating Databricks
 
+# Project 3: Population Health Management Intelligence 
+
+## Data:
+John Snow Labs - Cancer Statistics Data Package (Create login here and you can see dataset available for download) 
+Additional Dataset: Kaggle - US Cancer Analysis 
+
+## Project Description: 
+Health systems need reliable insights to plan cancer screening, treatment capacity, and prevention programs, but population‑level data is complex, fragmented, and hard to turn into actionable insights. Build an AI‑powered Population Health System that uses AI models to track the prevalence and geographical distribution of diseases to evaluate geographic patterns, and provides clear, scenario‑based recommendations. This helps public‑health teams, hospital planners, and policymakers proactively allocate resources and prepare for emerging health burdens. 
+
+## Our App:
 An AI-powered Population Health Management Intelligence system that tracks cancer prevalence and geographic distribution to help public health teams, hospital planners, and policymakers proactively allocate resources. Built on Databricks as part of the MSOE AI Club Innovation Labs Spring 2026 with Persistent Systems.
 
 Not a clinical tool. The recommendations are for planning and resource allocation, not diagnosis.

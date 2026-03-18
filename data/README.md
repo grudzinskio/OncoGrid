@@ -35,7 +35,7 @@ conn.close()
 We have two types of tables that we are using to store our data. The difference between our tables is their **purpose**, not format:
 
 - **Raw tables (1–5)** — Source data loaded as-is from CSVs. These are the unmodified datasets from John Snow Labs and Kaggle. They exist in Databricks as managed Delta tables but have not been transformed.
-- **Curated tables (6–9)** — Derived tables built by our notebooks. These clean, filter, and engineer features from the raw data for use in ML pipelines and the backend API. They are explicitly written with `.write.format('delta')` in the notebooks.
+- **Curated tables (6–10)** — Derived tables built by our notebooks. These clean, filter, and engineer features from the raw data for use in ML pipelines and the backend API. They are explicitly written with `.write.format('delta')` in the notebooks.
 
 ---
 
