@@ -43,9 +43,13 @@ pip install uv
 
 ### 2. Clone and install dependencies
 
+If you already have this repo cloned locally, skip the `git clone` step and run `uv sync` in the repo root.
+
 ```bash
-git clone https://gitlab.com/msoe.edu/eecs/dspracticum/2026-spring/EPlanExam2.git
-cd EPlanExam2
+git clone https://github.com/MAIC-Innovation-Labs/2025-2026-persistent-systems-innovation-lab-defibrillating-databricks.git
+cd 2025-2026-persistent-systems-innovation-lab-defibrillating-databricks
+```
+```bash
 uv sync
 ```
 
@@ -61,9 +65,13 @@ Edit `.env` with your Databricks credentials.
 
 ### 4. Run a script
 
+To start the backend API:
+
 ```bash
-uv run python <script.py>
+uv run uvicorn app.backend.main:app --reload
 ```
+
+If you also want the frontend, see `app/README.md`.
 
 ### 5. Add a new dependency
 
