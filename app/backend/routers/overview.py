@@ -36,14 +36,15 @@ GROUP BY iv.cancer_site, iv.oncogrid_priority, iv.avg_forecasted_incidence_rate,
 ORDER BY machines_needed DESC NULLS LAST
 """
 
-# Count of HIGH_PRIORITY demographic cohorts (all races/genders) for a single state.
-# This is the real GBC model output — specific racial/gender groups flagged by the
-# classifier, NOT the aggregate "All Races" rows.
+# Count of GBC-flagged high-risk demographic cohorts for a single state.
+# Uses predicted_high_risk directly from the scored table (via the view) —
+# not oncogrid_priority which requires BOTH high volume AND high model score.
+# This reflects the true ~25% model positive rate.
 _HIGH_PRIORITY_COUNT_SQL = """
 SELECT COUNT(*) AS hp_count
 FROM defibrillating_databricks.cancer_data.oncogrid_query_view
 WHERE state = '{state}'
-  AND oncogrid_priority = 'HIGH_PRIORITY'
+  AND predicted_high_risk = 1
   AND race  != 'All Races'
   AND gender != 'Male and Female'
 """
@@ -67,11 +68,11 @@ WHERE iv.race   = 'All Races'
   AND iv.gender = 'Male and Female'
 """
 
-# HIGH_PRIORITY demographic cohort counts per state (all races/genders, from GBC).
+# GBC-flagged high-risk cohort counts per state (predicted_high_risk = 1).
 _ALL_STATES_HP_SQL = """
 SELECT state, COUNT(*) AS hp_count
 FROM defibrillating_databricks.cancer_data.oncogrid_query_view
-WHERE oncogrid_priority = 'HIGH_PRIORITY'
+WHERE predicted_high_risk = 1
   AND race  != 'All Races'
   AND gender != 'Male and Female'
 GROUP BY state

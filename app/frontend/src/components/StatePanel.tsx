@@ -29,7 +29,7 @@ export default function StatePanel({ overview, onCancerSiteClick }: StatePanelPr
         <div className="grid grid-cols-1 gap-2">
           <KpiCard label="Projected Patients" value={overview.total_projected_patients} />
           <KpiCard label="Machines Needed" value={overview.total_machines_needed} />
-          <KpiCard label="HIGH PRIORITY Cohorts" value={overview.high_priority_count} accent />
+          <KpiCard label="Model High-Risk Cohorts" value={overview.high_priority_count} accent />
         </div>
       </div>
 

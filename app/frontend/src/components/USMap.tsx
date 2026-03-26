@@ -190,7 +190,7 @@ export default function USMap({ selectedState, onStateClick }: USMapProps) {
         >
           <div className="font-semibold mb-1.5 text-sm">{tooltip.stateName}</div>
           <div className="flex justify-between gap-4 text-slate-300">
-            <span>HIGH PRIORITY cohorts</span>
+            <span>High-risk cohorts (model)</span>
             <span className="font-mono text-red-400 font-semibold">{tooltip.highPriority}</span>
           </div>
           <div className="flex justify-between gap-4 text-slate-300">
@@ -208,7 +208,7 @@ export default function USMap({ selectedState, onStateClick }: USMapProps) {
       {geoData && (
         <div className="absolute bottom-6 left-4 z-10 bg-slate-900/90 border border-slate-700 p-3 min-w-48">
           <div className="text-xs text-slate-400 uppercase tracking-wider mb-2">
-            HIGH PRIORITY Cohorts / State
+            GBC Model High-Risk Cohorts / State
           </div>
           <div
             className="h-3 w-full mb-1"
