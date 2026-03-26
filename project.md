@@ -16,7 +16,9 @@ OncoGrid AI is a dual-AI population health system that answers two questions hos
 
 These have always lived in separate silos. OncoGrid joins them.
 
-The system combines a **macro-level forecasting model** (Prophet/ARIMA projecting 5-year state-level incidence rates) with a **micro-level classification model** (PyCaret flagging which specific demographic cohorts — State × Race × Gender × Cancer Site — have dangerously high Mortality-to-Incidence ratios). A LEFT JOIN ties them together into an Intelligence View, and a LangGraph agent reasons over it to produce specific, evidence-backed resource deployment recommendations.
+The system combines a **macro-level forecasting model** (Prophet/ARIMA projecting 5-year state-level incidence rates) with a **micro-level classification model** (PyCaret GBC flagging which specific demographic cohorts — State × Race × Gender × Cancer Site — have dangerously high Mortality-to-Incidence ratios). A LEFT JOIN ties them together into an Intelligence View, and a LangGraph agent reasons over it to produce specific, evidence-backed resource deployment recommendations.
+
+A **full-stack web application** (OncoGrid AI App) surfaces all of this through an interactive map, cohort drill-down, resource planner, and forecast chart — built on FastAPI + React 18 + TypeScript + deck.gl.
 
 ---
 
@@ -34,7 +36,7 @@ Without OncoGrid, resources go to high-volume areas regardless of who is actuall
 ## Architecture
 
 ```
-CDC Cancer Data (1M+ rows)
+CDC Cancer Data (1M+ rows, 1999–2016)
         │
         ▼
 [ Lakeflow SDP ]  01_sdp_data_prep.py
@@ -47,17 +49,26 @@ CDC Cancer Data (1M+ rows)
   PyCaret GBC                               Prophet / Auto-ARIMA
   AUC 0.9781 · Recall 0.8553                Log-Linear (per series)
   → demographic_risk_profiles_scored         → state_forecasts
+    2,804 high-risk cohorts (24.9%)           5-year projections
         │                                             │
         └──────────────── LEFT JOIN ──────────────────┘
                                 │
                       [ Intelligence View ]
                       intelligence_view (Table 3)
                       oncogrid_query_view (SQL VIEW)
+                      oncogrid_priority column:
+                        HIGH_PRIORITY     — high volume + high model risk
+                        DEMOGRAPHIC_GAP   — high model risk, lower volume
+                        VOLUME_ONLY       — high volume, model not flagged
+                        STANDARD          — neither signal
                                 │
-                      [ OncoGrid AI Agent ]
-                      LangGraph · Llama 3.3 70B
-                      UC Function tool
-                      → cancer_models.oncogrid_agent
+                    ┌───────────┴───────────┐
+                    ▼                       ▼
+          [ OncoGrid AI App ]     [ OncoGrid AI Agent ]
+          FastAPI + React 18      LangGraph · Llama 3.3 70B
+          TypeScript + deck.gl    UC Function tool
+          4 views: Map, Cohorts,  → cancer_models.oncogrid_agent
+          Planner, Forecast
 ```
 
 ---
@@ -68,9 +79,10 @@ CDC Cancer Data (1M+ rows)
 |---|---|---|---|
 | 01 | `01_sdp_data_prep.py` | `demographic_risk_profiles_raw` — 11,254 rows, 25.0% high-risk | ✓ Done |
 | 02 | `02_pycaret_experimentation.ipynb` | MLflow leaderboard — GBC won (AUC 0.9781) | ✓ Done |
-| 03 | `03_pycaret_production.ipynb` | `demographic_risk_profiles_scored`, `cancer_models.micro_risk_classifier` v1 | ✓ Done |
-| 04 | `04_intelligence_view.py` | `intelligence_view`, `oncogrid_query_view` | To run |
+| 03 | `03_pycaret_production.ipynb` | `demographic_risk_profiles_scored`, `cancer_models.micro_risk_classifier` v1 | ✓ Done — Mar 26 2026, run `880a7bbd` |
+| 04 | `04_intelligence_view.py` | `intelligence_view`, `oncogrid_query_view` | ✓ Done |
 | 05 | `05_oncogrid_agent.py` | `query_intelligence_view` (UC function), `cancer_models.oncogrid_agent` | To run |
+| App | `app/` | OncoGrid AI web app — FastAPI + React + deck.gl | ✓ Done |
 
 ---
 
@@ -88,6 +100,66 @@ CDC Cancer Data (1M+ rows)
 
 Features: `state`, `cancer_site`, `race`, `gender` (all categorical — PyCaret handles encoding automatically)
 Target: `is_high_risk_gap` — top 25% of M/I ratio across all valid demographic cohorts
+
+---
+
+## OncoGrid AI App (`app/`)
+
+A full-stack operational intelligence dashboard that surfaces both model layers to health planners. Runs locally against the live Databricks SQL warehouse via OAuth.
+
+### Stack
+- **Backend**: FastAPI (Python 3.12), `databricks-sql-connector` with OAuth, `uv` for dependency management
+- **Frontend**: React 18 + TypeScript + Vite + Tailwind CSS, deck.gl + MapLibre GL (no API key), Recharts
+
+### API Endpoints
+
+| Endpoint | Description |
+|---|---|
+| `GET /api/states` | All distinct states in the view |
+| `GET /api/overview?state={state}` | Per-cancer-site rows + KPI totals for one state; `state=all` returns map summary |
+| `GET /api/cohorts?state={state}&cancer_site={site}` | All demographic cohort rows for a state + cancer site |
+| `GET /forecasting/filters` | Filter values for forecast dropdowns |
+| `GET /forecasting/series` | Historical + forecast time series with confidence intervals |
+
+### Views
+
+**View 1 — Map**
+Full-screen deck.gl choropleth over US state boundaries (TopoJSON → GeoJson conversion client-side). States are colored on a green→yellow→red gradient by **GBC model high-risk cohort count** (`predicted_high_risk = 1`), normalized to the actual data range. Clicking a state flies to zoom 5 / pitch 40 and opens the right panel.
+
+**View 2 — Cohort Drill-Down**
+Triggered by clicking a cancer site in the right panel. Shows all State × Race × Gender cohorts for that cancer site. Sortable table with risk probability pills (red >75%, orange 50–75%, green <50%) and priority badges. Alert banner appears if any HIGH_PRIORITY cohort exists.
+
+**View 3 — Resource Planner**
+State selector + editable "Machines Available" column. Computes gap (Machines Needed − Available) per cancer site in real time. Red text for negative gap (deficit), green for surplus. CSV export.
+
+**View 4 — Forecast**
+State + Cancer Site + Gender dropdowns populated from `/forecasting/filters`. Recharts ComposedChart showing historical (solid blue) and forecast (dashed red) series with shaded 95% confidence interval. Model badge (Prophet / Auto-ARIMA / Log-Linear) and MAE shown below the chart.
+
+### Key Design Decisions
+
+**Why `predicted_high_risk = 1` for the map count, not `oncogrid_priority = 'HIGH_PRIORITY'`**
+
+`oncogrid_priority = 'HIGH_PRIORITY'` requires a cohort to clear two bars simultaneously: high forecasted incidence volume (macro layer) AND high GBC risk score (micro layer). Most of the 2,804 model-flagged cohorts only clear the GBC bar — they appear as `DEMOGRAPHIC_GAP` in the view. Using `oncogrid_priority` would show ~8 cohorts per state; using `predicted_high_risk = 1` correctly shows ~56 per state, matching the model's 24.9% positive rate.
+
+**The four `oncogrid_priority` values**
+
+| Value | Macro high volume? | Micro GBC flagged? | Clinical meaning |
+|---|---|---|---|
+| `HIGH_PRIORITY` | Yes | Yes | Needs resources AND is underserving a demographic group |
+| `DEMOGRAPHIC_GAP` | No | Yes | Hidden disparity — vulnerable group, lower raw volume |
+| `VOLUME_ONLY` | Yes | No | High case load, demographics not disproportionately harmed |
+| `STANDARD` | No | No | Baseline — neither signal present |
+
+**Batch inference, not real-time**
+The model runs once during notebook 03 and writes all predictions to `demographic_risk_profiles_scored`. The app reads this pre-scored Delta table at query time — no model endpoint call, no inference latency. Scores refresh when notebook 03 is re-run on new CDC data.
+
+**Two signals shown simultaneously**
+
+The map color scale is the GBC model signal — the real disparity data. A state being dark red means its demographic cohorts are disproportionately dying relative to how many people are getting diagnosed. That is the racial and gender equity signal.
+
+The Resource Planner (machines needed) comes from the macro layer — pure volume planning regardless of which groups are most affected.
+
+The system is designed to show both simultaneously so a health planner can say: *"Texas needs 400 machines (volume), AND specifically Black women with breast cancer are the most underserved group there (disparity)."* That is the core insight OncoGrid delivers that neither model produces alone.
 
 ---
 
@@ -212,4 +284,4 @@ The technical pivot is a feature, not a limitation — it demonstrates that the 
 
 ---
 
-*Last updated: March 26, 2026*
+*Last updated: March 26, 2026 — pipeline complete, app live, 2,804 high-risk cohorts scored*
