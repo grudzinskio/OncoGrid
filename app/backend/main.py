@@ -2,12 +2,12 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
-from app.backend.routers import geo_info, forecasting, simulations
+from app.backend.routers import cohorts, forecasting, geo_info, overview, simulations, states
 
 app = FastAPI(
-    title="Cancer Data Intelligence API",
-    description="Population health management intelligence system — forecasting, simulations, and clustering for cancer data.",
-    version="0.1.0",
+    title="OncoGrid AI — Population Health Intelligence API",
+    description="Cancer resource planning intelligence: state forecasts, demographic risk profiles, and cohort analysis.",
+    version="2.0.0",
 )
 
 app.add_middleware(
@@ -17,6 +17,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(states.router)
+app.include_router(overview.router)
+app.include_router(cohorts.router)
 app.include_router(forecasting.router)
 app.include_router(simulations.router)
 app.include_router(geo_info.router)

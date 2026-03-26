@@ -3,6 +3,10 @@ from datetime import datetime
 from pydantic import BaseModel
 
 
+# ---------------------------------------------------------------------------
+# Cluster / geo-info (used by geo_info.py router)
+# ---------------------------------------------------------------------------
+
 class StateClusterAssignment(BaseModel):
     state: str
     cluster_id: int
@@ -31,7 +35,9 @@ class AllAssignmentsResponse(BaseModel):
     assignments: list[StateClusterAssignment]
 
 
-# Forecasting models
+# ---------------------------------------------------------------------------
+# Forecasting (keep as-is)
+# ---------------------------------------------------------------------------
 
 class ForecastPoint(BaseModel):
     year: int
@@ -55,3 +61,76 @@ class ForecastFilters(BaseModel):
     states: list[str]
     cancer_sites: list[str]
     genders: list[str]
+
+
+# ---------------------------------------------------------------------------
+# States
+# ---------------------------------------------------------------------------
+
+class StatesResponse(BaseModel):
+    states: list[str]
+
+
+# ---------------------------------------------------------------------------
+# Overview — single state
+# ---------------------------------------------------------------------------
+
+class OverviewRow(BaseModel):
+    cancer_site: str
+    oncogrid_priority: str
+    avg_forecasted_incidence_rate: float | None
+    population: int | None
+    projected_patients: int | None
+    machines_needed: int | None
+
+
+class OverviewResponse(BaseModel):
+    state: str
+    cancer_sites: list[OverviewRow]
+    total_projected_patients: int
+    total_machines_needed: int
+    high_priority_count: int
+
+
+# ---------------------------------------------------------------------------
+# Overview — all states (for map coloring)
+# ---------------------------------------------------------------------------
+
+PRIORITY_ORDER = {
+    "HIGH_PRIORITY": 0,
+    "DEMOGRAPHIC_GAP": 1,
+    "VOLUME_ONLY": 2,
+    "STANDARD": 3,
+}
+
+
+class StateSummary(BaseModel):
+    state: str
+    worst_priority: str
+    total_machines_needed: int
+    high_priority_count: int
+
+
+class AllStatesOverviewResponse(BaseModel):
+    states: list[StateSummary]
+
+
+# ---------------------------------------------------------------------------
+# Cohorts
+# ---------------------------------------------------------------------------
+
+class CohortRow(BaseModel):
+    state: str
+    cancer_site: str
+    race: str
+    gender: str
+    predicted_high_risk: bool | None
+    high_risk_probability: float | None
+    avg_forecasted_incidence_rate: float | None
+    oncogrid_priority: str
+
+
+class CohortsResponse(BaseModel):
+    state: str
+    cancer_site: str
+    cohorts: list[CohortRow]
