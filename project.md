@@ -3,7 +3,7 @@
 
 **Team**: Defibrillating Databricks
 **Hackathon**: Persistent Systems Innovation Lab 2025-2026
-**Date**: March 2026
+**Date**: April 2026
 
 ---
 
@@ -19,6 +19,8 @@ These have always lived in separate silos. OncoGrid joins them.
 The system combines a **macro-level forecasting model** (Prophet/ARIMA projecting 5-year state-level incidence rates) with a **micro-level classification model** (PyCaret GBC flagging which specific demographic cohorts — State × Race × Gender × Cancer Site — have dangerously high Mortality-to-Incidence ratios). A LEFT JOIN ties them together into an Intelligence View, and a LangGraph agent reasons over it to produce specific, evidence-backed resource deployment recommendations.
 
 A **full-stack web application** (OncoGrid AI App) surfaces all of this through an interactive map, cohort drill-down, resource planner, and forecast chart — built on FastAPI + React 18 + TypeScript + deck.gl.
+
+See **[Full Databricks pipeline (lakehouse)](#full-databricks-pipeline-lakehouse)** for the platform-level flow (Unity Catalog, Delta, SDP, MLflow, Mosaic AI, SQL warehouse), **[ML notebooks](#ml-notebooks-notebooksml)** under `notebooks/ml/` for forecasting, clustering, and exploratory classification, and **[Capacity planning](#capacity-planning-forecast-rates-patients-machines)** for how Prophet/ARIMA-style **rates** become **patient counts** and **machines needed** (÷ 3,000) in the live app.
 
 ---
 
@@ -45,9 +47,9 @@ CDC Cancer Data (1M+ rows, 1999–2016)
         │
         ├─────────────────────────────────────────────┐
         ▼                                             ▼
-[ Micro ML ]                              [ Macro ML — existing ]
-  PyCaret GBC                               Prophet / Auto-ARIMA
-  AUC 0.9781 · Recall 0.8553                Log-Linear (per series)
+[ Micro ML ]                              [ Macro ML — notebooks/ml ]
+  PyCaret GBC                               Prophet / Auto-ARIMA / Log-Linear
+  AUC 0.9781 · Recall 0.8553                `train_forecasting_models.ipynb`
   → demographic_risk_profiles_scored         → state_forecasts
     2,804 high-risk cohorts (24.9%)           5-year projections
         │                                             │
@@ -73,16 +75,109 @@ CDC Cancer Data (1M+ rows, 1999–2016)
 
 ---
 
+## Full Databricks pipeline (lakehouse)
+
+This project follows a **unified lakehouse** pattern: governed data and transformations stay in **Unity Catalog** on **Delta Lake**, with batch ML writing back to Delta and analytics served via SQL and the app—conceptually the same “ingest → lakehouse storage and transform → SQL / AI consumption” flow as Databricks reference architectures (often labeled **lakehouse** or **“zero-ETL”** relative to legacy separate warehouse tiers).
+
+- **Lakehouse / Unity Catalog**: One metastore for raw CDC tables, curated facts, forecast outputs, scored cohorts, and the intelligence table.
+- **Ingest / land**: `cancer_types_grouped_by_area` (1M+ rows) as a UC-managed Delta table.
+- **Curate (Spark on Delta)**: [`notebooks/delta_tables/create_delta_tables.ipynb`](notebooks/delta_tables/create_delta_tables.ipynb) materializes `states_incidence_mortality`, `feature_matrix_by_state`, and `forecast_inputs`.
+- **Transform in place**: **Lakeflow Spark Declarative Pipelines (SDP)** refresh `demographic_risk_profiles_raw` (`01_sdp_data_prep.py`). PySpark in [`04_intelligence_view.py`](notebooks/final_pipeline/04_intelligence_view.py) joins scored cohorts to macro forecast aggregates.
+- **MLflow**: Experiments include **`/Shared/cancer-forecasting`** (time series), **`/Shared/cancer-clustering`**, **`/Shared/micro_risk_classification`** (production PyCaret); **MLflow Model Registry (Unity Catalog)** holds `micro_risk_classifier`, `state_clustering`, `oncogrid_agent`.
+- **Mosaic AI**: **Mosaic AI Agent Framework** — `ResponsesAgent` (MLflow 3) with **UC function** tools and **Databricks Foundation Model APIs** (`databricks-meta-llama-3-3-70b-instruct`) for `cancer_models.oncogrid_agent`, orchestrated with LangGraph.
+- **Serverless compute**: SDP and notebooks run on **serverless** (no persistent cluster management).
+- **Consumption**: **Databricks SQL** warehouse (JDBC/OAuth from FastAPI), Delta tables and SQL views, plus the agent for natural-language Q&A over governed data.
+
+```mermaid
+flowchart TB
+  rawUc[cancer_types_grouped_by_area]
+  curateNb[create_delta_tables.ipynb]
+  curated[curated_Delta_tables]
+  forecastNb[train_forecasting_models.ipynb]
+  forecastsOut[state_forecasts]
+  clusterNb[train_clustering_models.ipynb]
+  exploreNb[train_classification_model.ipynb]
+  sdp01[01_sdp_data_prep_MV]
+  pycaret0203[02_03_PyCaret]
+  scored[demographic_risk_profiles_scored]
+  intel04[04_intelligence_view]
+  views[oncogrid_query_view]
+  agent05[05_oncogrid_agent]
+  consumers[SQL_Warehouse_FastAPI]
+
+  rawUc --> curateNb
+  curateNb --> curated
+  curated --> forecastNb
+  forecastNb --> forecastsOut
+  curated --> clusterNb
+  curated --> exploreNb
+  rawUc --> sdp01
+  sdp01 --> pycaret0203
+  pycaret0203 --> scored
+  forecastsOut --> intel04
+  scored --> intel04
+  intel04 --> views
+  views --> consumers
+  views --> agent05
+  agent05 --> consumers
+```
+
+### Orchestration pattern
+
+Operationally, the flow matches a **multi-task job** style workflow (**curate → train / score → join → register / deploy**): refresh curated Delta tables, re-run SDP and PyCaret scoring as needed, rebuild the intelligence layer, then refresh UC-registered models and the agent. Most steps use **CPU serverless**; **MLflow** records experiments and **UC** model versions. This parallels Databricks MLOps diagrams (*load → train → register*), implemented with Prophet, pmdarima, sklearn, and PyCaret rather than deep learning stacks.
+
+### From model outputs to operational numbers
+
+How numeric **forecast outputs** become **machines needed** is documented in **[Capacity planning (forecast rates, patients, machines)](#capacity-planning-forecast-rates-patients-machines)** (this is **already shipped** in the API and Resource Planner, not an item under *What We Could Add Next*).
+
+---
+
+## ML notebooks (notebooks/ml/)
+
+### Forecasting and time series — `train_forecasting_models.ipynb`
+
+- **Input**: **`forecast_inputs`** — built in [`create_delta_tables.ipynb`](notebooks/delta_tables/create_delta_tables.ipynb); one series per `(state, cancer_site, gender)` (temporal modelling uses the **All Races** aggregate; per-race rows are not separately forecast here, consistent with the join logic in `04_intelligence_view.py`).
+- **Models**: **Auto-ARIMA** (pmdarima), **Prophet** (yearly/weekly seasonality disabled in the notebook), and **log-linear** regression (`sklearn.linear_model.LinearRegression`). Each valid series trains all candidates; **the best model is selected by lowest MAE** under expanding-window CV, with **log-linear fallback** if ARIMA or Prophet error out.
+- **Output**: **`state_forecasts`** Delta table — historical and future rows with `is_forecast`, `best_model`, `mae`, `age_adjusted_rate`, and **`rate_lower` / `rate_upper`**. Horizon: **5 years**.
+- **MLflow**: Experiment **`/Shared/cancer-forecasting`**.
+- **Downstream**: Future rows feed **`04_intelligence_view.py`**, which aggregates to the macro grain and LEFT JOINs to **`demographic_risk_profiles_scored`** (cohorts without a matching macro anchor get **`NO_FORECAST`** / null macro fields as in the notebook).
+
+### Clustering and exploratory classification
+
+| Notebook | Role | Primary outputs / experiments |
+|----------|------|-------------------------------|
+| [`train_clustering_models.ipynb`](notebooks/ml/train_clustering_models.ipynb) | **K-Means** on **`feature_matrix_by_state`** with `StandardScaler`, elbow + silhouette, PCA visualization; MLflow logging | Experiment **`/Shared/cancer-clustering`**; table **`state_cluster_assignments`** (see UC inventory) |
+| [`train_classification_model.ipynb`](notebooks/ml/train_classification_model.ipynb) | **State-level** PyCaret `compare_models()` — target is top **25%** of state-level M/I resource-gap proxy | Experiment **`/Shared/automl_cancer_resource_gap`**; **not** the production OncoGrid cohort model |
+
+**Production vs exploratory classification**: Shipped **micro-risk** scoring comes from **`02_pycaret_experimentation.ipynb`** / **`03_pycaret_production.ipynb`** on **`demographic_risk_profiles_*`** (cohort grain from SDP). **`train_classification_model.ipynb`** uses the **50-row state feature matrix** — same PyCaret workflow, different grain.
+
+---
+
 ## Pipeline Status
 
 | Step | Notebook | Output | Status |
 |---|---|---|---|
-| 01 | `01_sdp_data_prep.py` | `demographic_risk_profiles_raw` — 11,254 rows, 25.0% high-risk | ✓ Done |
-| 02 | `02_pycaret_experimentation.ipynb` | MLflow leaderboard — GBC won (AUC 0.9781) | ✓ Done |
-| 03 | `03_pycaret_production.ipynb` | `demographic_risk_profiles_scored`, `cancer_models.micro_risk_classifier` v1 | ✓ Done — Mar 26 2026, run `880a7bbd` |
-| 04 | `04_intelligence_view.py` | `intelligence_view`, `oncogrid_query_view` | ✓ Done |
-| 05 | `05_oncogrid_agent.py` | `query_intelligence_view` (UC function), `cancer_models.oncogrid_agent` | To run |
-| App | `app/` | OncoGrid AI web app — FastAPI + React + deck.gl | ✓ Done |
+| EDA | [`notebooks/EDA/EDA.ipynb`](notebooks/EDA/EDA.ipynb), [`EDA_findings.md`](notebooks/EDA/EDA_findings.md) | Hypothesis-driven feature and modelling choices | ✓ Reference |
+| Delta curation | [`notebooks/delta_tables/create_delta_tables.ipynb`](notebooks/delta_tables/create_delta_tables.ipynb) | `states_incidence_mortality`, `feature_matrix_by_state`, `forecast_inputs` | ✓ Done |
+| Forecasting | [`notebooks/ml/train_forecasting_models.ipynb`](notebooks/ml/train_forecasting_models.ipynb) | `state_forecasts` | ✓ Done |
+| Clustering | [`notebooks/ml/train_clustering_models.ipynb`](notebooks/ml/train_clustering_models.ipynb) | `state_cluster_assignments`, MLflow metrics | ✓ Done |
+| State classifier (explore) | [`notebooks/ml/train_classification_model.ipynb`](notebooks/ml/train_classification_model.ipynb) | `/Shared/automl_cancer_resource_gap` leaderboard | ✓ Exploratory |
+| 01 | [`notebooks/final_pipeline/01_sdp_data_prep.py`](notebooks/final_pipeline/01_sdp_data_prep.py) | `demographic_risk_profiles_raw` — 11,254 rows, 25.0% high-risk | ✓ Done |
+| 02 | [`notebooks/final_pipeline/02_pycaret_experimentation.ipynb`](notebooks/final_pipeline/02_pycaret_experimentation.ipynb) | MLflow leaderboard — GBC won (AUC 0.9781) | ✓ Done |
+| 03 | [`notebooks/final_pipeline/03_pycaret_production.ipynb`](notebooks/final_pipeline/03_pycaret_production.ipynb) | `demographic_risk_profiles_scored`, `cancer_models.micro_risk_classifier` v1 | ✓ Done — Mar 26 2026, run `880a7bbd` |
+| 04 | [`notebooks/final_pipeline/04_intelligence_view.py`](notebooks/final_pipeline/04_intelligence_view.py) | `intelligence_view`, `oncogrid_query_view` | ✓ Done |
+| 05 | [`notebooks/final_pipeline/05_oncogrid_agent.py`](notebooks/final_pipeline/05_oncogrid_agent.py) | `query_intelligence_view` (UC function), `cancer_models.oncogrid_agent` | To run |
+| App | [`app/`](app/) | OncoGrid AI web app — FastAPI + React + deck.gl | ✓ Done |
+
+### Repository map (stages)
+
+| Stage | Location |
+|-------|----------|
+| Exploratory analysis | `notebooks/EDA/` |
+| Bronze → curated Delta | `notebooks/delta_tables/` |
+| Parallel ML tracks | `notebooks/ml/` |
+| Production lakehouse + agent | `notebooks/final_pipeline/` |
+| Operational UI | `app/` |
 
 ---
 
@@ -120,6 +215,31 @@ A full-stack operational intelligence dashboard that surfaces both model layers 
 | `GET /api/cohorts?state={state}&cancer_site={site}` | All demographic cohort rows for a state + cancer site |
 | `GET /forecasting/filters` | Filter values for forecast dropdowns |
 | `GET /forecasting/series` | Historical + forecast time series with confidence intervals |
+| `GET /forecasting/compare` | Side-by-side forecast series for multiple states (query params per [`forecasting.py`](app/backend/routers/forecasting.py)) |
+| `GET /geo-info/overview` | K-Means cluster summaries from `state_cluster_assignments` |
+| `GET /geo-info/assignments` | All state → cluster assignments + feature vectors |
+| `GET /geo-info/assignments/{state}` | Single-state cluster assignment |
+| `GET /health` | Liveness check |
+
+**Note:** [`app/backend/routers/simulations.py`](app/backend/routers/simulations.py) is registered but defines **no routes** yet (placeholder router).
+
+### Frontend TODO (backend vs UI)
+
+Inventory of what the React app ([`app/frontend/src`](app/frontend/src)) **does** call vs what exists only on the API. Use this as a backlog for UI work or for pruning unused endpoints.
+
+| Capability | Backend | Frontend |
+|---|---|---|
+| State list | `GET /api/states` | Used — Planner, shared state lists |
+| Map + right-rail KPIs | `GET /api/overview?state=all`, per-state overview on click | Used — [`USMap.tsx`](app/frontend/src/components/USMap.tsx), [`StatePanel.tsx`](app/frontend/src/components/StatePanel.tsx) |
+| Cohort drill-down table | `GET /api/cohorts` | Used — [`CohortDrillDown.tsx`](app/frontend/src/components/CohortDrillDown.tsx) (opened from map flow; **Cohorts** nav jumps without a site still shows the empty hint) |
+| Resource planner | `GET /api/overview?state=` | Used — [`ResourcePlanner.tsx`](app/frontend/src/components/ResourcePlanner.tsx) |
+| Forecast chart | `GET /forecasting/filters`, `GET /forecasting/series` | Used — [`ForecastView.tsx`](app/frontend/src/components/ForecastView.tsx) |
+| **Multi-state forecast compare** | `GET /forecasting/compare` | **Not used** — no `fetch` in frontend; add a compare mode or remove/document-only |
+| **K-Means / geo clustering** | `GET /geo-info/overview`, `assignments`, `assignments/{state}` | **Not used** — trained in [`train_clustering_models.ipynb`](notebooks/ml/train_clustering_models.ipynb) but **no map tint, legend, or panel** consumes cluster IDs |
+| **Simulations API** | Router only | **Not used** — stub |
+| Configurable throughput (e.g. patients/machine) | — | **Not exposed** — `3000` is fixed in SQL ([`overview.py`](app/backend/routers/overview.py)); UI cannot edit |
+
+**Nice-to-have front-end improvements** (not separate APIs): deep-link **Planner**/**Forecast** with pre-selected state from map; surface **population** / **forecasted rate** on StatePanel KPIs beyond what’s in the table; optional **OpenAPI `/docs`** link in dev builds.
 
 ### Views
 
@@ -130,7 +250,7 @@ Full-screen deck.gl choropleth over US state boundaries (TopoJSON → GeoJson co
 Triggered by clicking a cancer site in the right panel. Shows all State × Race × Gender cohorts for that cancer site. Sortable table with risk probability pills (red >75%, orange 50–75%, green <50%) and priority badges. Alert banner appears if any HIGH_PRIORITY cohort exists.
 
 **View 3 — Resource Planner**
-State selector + editable "Machines Available" column. Computes gap (Machines Needed − Available) per cancer site in real time. Red text for negative gap (deficit), green for surplus. CSV export.
+State selector + editable "Machines Available" column. **Machines needed** comes from the macro forecast: incidence **rate** → × state **population** → ÷ **3,000** people per machine (planning assumption). Computes gap (Machines Needed − Available) per cancer site in real time. Red text for negative gap (deficit), green for surplus. CSV export. Details: **[Capacity planning](#capacity-planning-forecast-rates-patients-machines)**.
 
 **View 4 — Forecast**
 State + Cancer Site + Gender dropdowns populated from `/forecasting/filters`. Recharts ComposedChart showing historical (solid blue) and forecast (dashed red) series with shaded 95% confidence interval. Model badge (Prophet / Auto-ARIMA / Log-Linear) and MAE shown below the chart.
@@ -163,7 +283,23 @@ The system is designed to show both simultaneously so a health planner can say: 
 
 ---
 
-## EDA Findings (from `notebooks/eda/eda_findings.md`)
+## Capacity planning (forecast rates, patients, machines)
+
+This section describes **today’s implementation**—not a roadmap item. Traditional time-series models (Prophet / Auto-ARIMA / log-linear in [`train_forecasting_models.ipynb`](notebooks/ml/train_forecasting_models.ipynb)) write **age-adjusted incidence rates** (per **100,000**) into **`state_forecasts`**. The FastAPI overview SQL turns those into headcount and “machines” like this (values are **illustrative planning math**, not clinical truth):
+
+1. **Rate on the view**: [`04_intelligence_view.py`](notebooks/final_pipeline/04_intelligence_view.py) takes **future** `state_forecasts` rows with **`gender = 'Male and Female'`**, then **`groupBy("state", "cancer_site")`** and `mean(age_adjusted_rate)` → **`avg_forecasted_incidence_rate`** (one macro number per state × cancer site; joined onto all cohort rows).
+2. **Population**: [`app/backend/routers/overview.py`](app/backend/routers/overview.py) joins **`states_incidence_mortality`** and uses **`MAX(population)` per state** where **`race = 'All Races'`** and **`gender = 'Male and Female'`** (same aggregate slice as the overview rows).
+3. **Projected patients** (SQL):  
+   `ROUND((avg_forecasted_incidence_rate / 100000.0) * population)`.
+4. **Machines needed** (SQL): **`3000` is hard-coded** in the query — one unit per 3,000 people, **not** a configurable constant today:  
+   `CEIL((avg_forecasted_incidence_rate / 100000.0) * population / 3000)`  
+   So machines use the **same continuous product** as patients before dividing, not `CEIL(ROUND(...) / 3000)` (they can differ by at most one machine at boundaries).
+
+**Filters in overview SQL**: Only **`oncogrid_query_view`** rows with **`race = 'All Races'`** and **`gender = 'Male and Female'`** feed these KPIs (aligned with the macro forecast grain). **PyCaret** scores do **not** enter this formula; they drive **`predicted_high_risk`** / **`oncogrid_priority`** elsewhere.
+
+---
+
+## EDA Findings (from [`notebooks/EDA/EDA_findings.md`](notebooks/EDA/EDA_findings.md))
 
 Key findings that drove every modelling decision:
 
@@ -180,16 +316,27 @@ Key findings that drove every modelling decision:
 
 | Feature | How Used |
 |---|---|
-| **Lakeflow SDP** (`pyspark.pipelines`) | `01_sdp_data_prep.py` — modern `@dp.materialized_view` with `@dp.expect_or_drop` data quality rules and Liquid Clustering on `state + cancer_site`. Zero legacy `import dlt`. |
-| **Unity Catalog** | Three-level namespaces (`defibrillating_databricks.cancer_data.*`) for every table, view, function, and model. Lineage, access control, and governance across the full pipeline. |
-| **Serverless Compute** | All notebooks and the SDP pipeline run serverless — no cluster management, scales automatically, required for the PyCaret pivot. |
-| **MLflow Experiment Tracking** | `compare_models()` results logged manually to `/Shared/micro_risk_classification` using `log_experiment=False` + `mlflow.start_run()` (Databricks Serverless `_active_run_stack` workaround). |
-| **MLflow Model Registry (UC)** | `mlflow.set_registry_uri("databricks-uc")`. Requires explicit `ModelSignature` — inferred via `infer_signature()` on a prediction batch since PyCaret's `TransformerWrapper` blocks auto-inference. |
-| **Foundation Model APIs** | `databricks-meta-llama-3-3-70b-instruct` — pay-per-token, no provisioning. Powers the agent. Swap to Claude or GPT-5 by changing one constant. |
-| **Mosaic AI Agent Framework** | `ResponsesAgent` (MLflow 3) + `UCFunctionToolkit` + LangGraph state machine. OpenAI-compatible interface. |
-| **UC SQL Functions** | `query_intelligence_view(state, cancer_site)` — wraps the Intelligence View as a callable UC function the agent invokes as a tool. Governed by Unity Catalog. |
-| **Delta Lake** | All tables Delta format with `overwriteSchema=true`. Time travel and schema evolution available for future data refreshes. |
-| **Liquid Clustering** | `cluster_by=["state", "cancer_site"]` on `demographic_risk_profiles_raw` — co-locates data on the JOIN keys used in notebook 04. |
+| **Databricks Lakehouse** | **Delta Lake** + **Unity Catalog** + Spark/SDP on one platform: curated tables, ML outputs, and SQL consumption share one governed copy of data. |
+| **Lakeflow SDP** (`pyspark.pipelines`) | `01_sdp_data_prep.py` — `@dp.materialized_view` with `@dp.expect_or_drop` and Liquid Clustering on `state + cancer_site`. No legacy `import dlt`. |
+| **Unity Catalog** | Namespaces `defibrillating_databricks.cancer_data.*` and `cancer_models.*` for tables, views, functions, and models; lineage and access control end to end. |
+| **Serverless Compute** | Notebooks and SDP on **serverless** — required for PyCaret-heavy workloads without classic clusters. |
+| **MLflow Experiment Tracking** | **`/Shared/cancer-forecasting`** (Prophet / ARIMA / log-linear), **`/Shared/cancer-clustering`**, **`/Shared/micro_risk_classification`** (PyCaret with `log_experiment=False` + manual `mlflow.start_run()` for Serverless `_active_run_stack`). |
+| **MLflow Model Registry (UC)** | `mlflow.set_registry_uri("databricks-uc")`; explicit **`ModelSignature`** via `infer_signature()` when PyCaret blocks auto-inference. |
+| **Foundation Model APIs** | **`databricks-meta-llama-3-3-70b-instruct`** for the agent; swap endpoint/model via configuration. |
+| **Mosaic AI Agent Framework** | **`ResponsesAgent`** + **`UCFunctionToolkit`** + LangGraph — UC **function** tools over **`oncogrid_query_view`**, not only free-text SQL. |
+| **UC SQL Functions** | **`query_intelligence_view(state, cancer_site)`** — agent-callable JSON payload from the Intelligence View. |
+| **Databricks SQL** | **SQL warehouse** from FastAPI via **`databricks-sql-connector`** + OAuth against Delta-backed views. |
+| **Delta Lake** | Managed tables for curation outputs, **`state_forecasts`**, scored cohorts, **`intelligence_view`**; **`overwrite` / `overwriteSchema=true`** on notebook rebuilds; **time travel** and **schema evolution** for refresh/audit scenarios. |
+| **Liquid Clustering** | `cluster_by=["state", "cancer_site"]` on **`demographic_risk_profiles_raw`** — aligns with JOIN keys in **`04_intelligence_view.py`**. |
+
+### Delta Lake in this project
+
+Delta is the **handoff format** between stages:
+
+- **Curated layer**: [`create_delta_tables.ipynb`](notebooks/delta_tables/create_delta_tables.ipynb) promotes **`cancer_types_grouped_by_area`** into **`states_incidence_mortality`**, **`feature_matrix_by_state`**, and **`forecast_inputs`**.
+- **Macro ML output**: [`train_forecasting_models.ipynb`](notebooks/ml/train_forecasting_models.ipynb) writes history plus a five-year horizon to **`state_forecasts`** as Delta.
+- **SDP + micro ML**: **`demographic_risk_profiles_raw`** is a Lakeflow **materialized view** with Liquid Clustering; **`demographic_risk_profiles_scored`** and **`intelligence_view`** are Delta tables queried by the app and agent.
+- **Decoupled serving**: **`oncogrid_query_view`** is a **SQL VIEW** on top of the Delta **`intelligence_view`** so the query contract can evolve (e.g. hospital extensions) without retraining (see Technical Decisions).
 
 ---
 
@@ -200,11 +347,11 @@ Key findings that drove every modelling decision:
 | Table | Rows | Description | Source |
 |---|---|---|---|
 | `cancer_types_grouped_by_area` | 1,048,575 | Raw CDC source, all geographies | Existing |
-| `states_incidence_mortality` | ~788K | State-level filtered, clean column names | Existing |
-| `feature_matrix_by_state` | 50 | State ML feature vectors for clustering | Existing |
-| `forecast_inputs` | ~200K | Time-series subset for forecasting | Existing |
-| `state_forecasts` | ~250K | 5-year Prophet/ARIMA projections | Existing |
-| `state_cluster_assignments` | 50 | K-Means cluster labels per state | Existing |
+| `states_incidence_mortality` | ~788K | State-level filtered, clean column names | [`create_delta_tables.ipynb`](notebooks/delta_tables/create_delta_tables.ipynb) |
+| `feature_matrix_by_state` | 50 | State ML feature vectors for clustering | [`create_delta_tables.ipynb`](notebooks/delta_tables/create_delta_tables.ipynb) |
+| `forecast_inputs` | ~200K | Time-series subset for forecasting | [`create_delta_tables.ipynb`](notebooks/delta_tables/create_delta_tables.ipynb) |
+| `state_forecasts` | ~250K | 5-year forecasts + history; MAE, intervals, `best_model` | [`train_forecasting_models.ipynb`](notebooks/ml/train_forecasting_models.ipynb) |
+| `state_cluster_assignments` | 50 | K-Means cluster labels per state | [`train_clustering_models.ipynb`](notebooks/ml/train_clustering_models.ipynb) |
 | `demographic_risk_profiles_raw` | 11,254 | Cohort M/I ratios + 25% high-risk flag | `01_sdp_data_prep.py` |
 | `demographic_risk_profiles_scored` | 11,254 | GBC risk predictions per cohort | `03_pycaret_production` |
 | `intelligence_view` | 11,254 | Micro + Macro joined, priority labels | `04_intelligence_view` |
@@ -248,6 +395,8 @@ Key findings that drove every modelling decision:
 
 ## What We Could Add Next
 
+Items below are **future** enhancements. **Forecast → patients → machines** (Prophet/ARIMA rates × population ÷ 3,000) is **already implemented** — see **[Capacity planning](#capacity-planning-forecast-rates-patients-machines)**.
+
 ### Near-Term (Days)
 
 | Feature | How | Databricks Tool |
@@ -284,4 +433,4 @@ The technical pivot is a feature, not a limitation — it demonstrates that the 
 
 ---
 
-*Last updated: March 26, 2026 — pipeline complete, app live, 2,804 high-risk cohorts scored*
+*Last updated: April 2, 2026 — lakehouse pipeline documented; `notebooks/ml` + Delta + capacity math; app live; 2,804 high-risk cohorts scored*
