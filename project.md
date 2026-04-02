@@ -221,7 +221,7 @@ A full-stack operational intelligence dashboard that surfaces both model layers 
 | `GET /geo-info/assignments/{state}` | Single-state cluster assignment |
 | `GET /health` | Liveness check |
 
-**Note:** [`app/backend/routers/simulations.py`](app/backend/routers/simulations.py) is registered but defines **no routes** yet (placeholder router).
+**Note:** [`app/backend/routers/simulations.py`](app/backend/routers/simulations.py) is registered but defines **no routes** yet (placeholder router)—see **[What-If intervention simulator](#team-backlog-2026-ideas)** in the team backlog for the intended product tie-in.
 
 ### Frontend TODO (backend vs UI)
 
@@ -236,7 +236,7 @@ Inventory of what the React app ([`app/frontend/src`](app/frontend/src)) **does*
 | Forecast chart | `GET /forecasting/filters`, `GET /forecasting/series` | Used — [`ForecastView.tsx`](app/frontend/src/components/ForecastView.tsx) |
 | **Multi-state forecast compare** | `GET /forecasting/compare` | **Not used** — no `fetch` in frontend; add a compare mode or remove/document-only |
 | **K-Means / geo clustering** | `GET /geo-info/overview`, `assignments`, `assignments/{state}` | **Not used** — trained in [`train_clustering_models.ipynb`](notebooks/ml/train_clustering_models.ipynb) but **no map tint, legend, or panel** consumes cluster IDs |
-| **Simulations API** | Router only | **Not used** — stub |
+| **Simulations API** | Router only ([`simulations.py`](app/backend/routers/simulations.py)) | **Not used** — stub; planned **What-If simulator** — see **[Team backlog](#team-backlog-2026-ideas)** |
 | Configurable throughput (e.g. patients/machine) | — | **Not exposed** — `3000` is fixed in SQL ([`overview.py`](app/backend/routers/overview.py)); UI cannot edit |
 
 **Nice-to-have front-end improvements** (not separate APIs): deep-link **Planner**/**Forecast** with pre-selected state from map; surface **population** / **forecasted rate** on StatePanel KPIs beyond what’s in the table; optional **OpenAPI `/docs`** link in dev builds.
@@ -429,6 +429,7 @@ Broader product, data, and economics ideas—complement the Databricks-focused t
 | **Social & economic context** | Ingest **CDC Social Vulnerability Index (SVI)** and/or **Census / ACS** fields (e.g. median income, **vehicle access**, **broadband**) at **state or county** grain and join to cohort or geography keys. | Moves narratives from *“Black women in Tennessee have higher mortality”* toward *“This cohort overlaps high SVI / low vehicle access—barriers to the nearest screening sites.”* May require **facility location data** (e.g. HRSA, NCI, or hospital feeds) to phrase *“3 nearest screening centers”* literally. |
 | **Cohort explainability (UI)** | In **Cohort Drill-Down**, add a **tooltip, expandable row, or column** for “why flagged”—human-readable rationale tied to the model. | Options: **SHAP** / permutation importance on the trained GBC, PyCaret **`interpret_model`**, or template text from top categorical splits (`state`, `cancer_site`, `race`, `gender`). Expose via **`/api/cohorts`** enrichment or precomputed columns in the view. |
 | **Financial reasoning** | Model **estimated cost of deploying screening capacity** (capital + operating per unit or per site-year) **vs.** **downstream cost of late-stage care** (order-of-magnitude literature or payer-specific tables). | Add a **governed assumptions table** in UC (ranges + citations) and optional **API or planner column** (e.g. “avoided late-stage spend proxy”). Requires **clear disclaimers**: planning / education only, **not** clinical or financial advice. |
+| **What-If intervention simulator** | Flesh out the stub **[`simulations.py`](app/backend/routers/simulations.py)** router: users adjust levers (e.g. *“add 3 mobile screening units”*, shift capacity by cancer site or region) and see **updated** indicators—forecasted burden proxies, **M/I or gap scenarios**, and **estimated lives or cost impact** vs. baseline. | Connects **macro forecast**, **micro risk**, and the **Financial reasoning** row into one interactive loop; complements the static Resource Planner with **counterfactual** runs. Frontend: dedicated panel or wizard calling `POST /simulations/...` (TBD). |
 | **Hospital value & “how we make money”** | Articulate **value capture**: fewer advanced diagnoses, better capacity planning, grant reporting, **shared savings / ACO**-style quality metrics, or **payer contracts**. | Primarily **GTM / product strategy** and customer discovery; the app can later surface **KPIs** (e.g. NPV of avoided cases) once cost modules exist. |
 
 ---
@@ -447,4 +448,4 @@ The technical pivot is a feature, not a limitation — it demonstrates that the 
 
 ---
 
-*Last updated: April 2, 2026 — lakehouse pipeline documented; `notebooks/ml` + Delta + capacity math; team backlog (SVI, explainability, DABs, economics); app live; 2,804 high-risk cohorts scored*
+*Last updated: April 2, 2026 — lakehouse pipeline documented; `notebooks/ml` + Delta + capacity math; team backlog (SVI, explainability, DABs, economics, What-If simulator); app live; 2,804 high-risk cohorts scored*
