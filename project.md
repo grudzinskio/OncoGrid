@@ -241,6 +241,8 @@ Inventory of what the React app ([`app/frontend/src`](app/frontend/src)) **does*
 
 **Nice-to-have front-end improvements** (not separate APIs): deep-link **Planner**/**Forecast** with pre-selected state from map; surface **population** / **forecasted rate** on StatePanel KPIs beyond what’s in the table; optional **OpenAPI `/docs`** link in dev builds.
 
+**Planned UI (product backlog):** **[Cohort explainability](#team-backlog-2026-ideas)** — tooltips or a column in [`CohortDrillDown.tsx`](app/frontend/src/components/CohortDrillDown.tsx) that explains *why* the classifier flagged a cohort (e.g. feature contributions, not only the risk score). Depends on backend fields or a small interpretability pass (SHAP / PyCaret interpret).
+
 ### Views
 
 **View 1 — Map**
@@ -416,6 +418,18 @@ Items below are **future** enhancements. **Forecast → patients → machines** 
 | Answer quality evaluation | Score agent on a curated Q&A dataset, track quality over time | **MLflow `mlflow.genai.evaluate()`** |
 | Document RAG | Index CDC policy docs; add retrieval step to the agent | **Databricks Vector Search** + Knowledge Assistant |
 | Conversation memory | Persist multi-turn chat history | **Databricks Lakebase** (managed PostgreSQL) |
+| **Databricks Asset Bundles (DABs)** | Declaratively package **data prep**, **ML training**, and **inference refresh** (job DAGs, notebook paths, UC permissions) for **dev / staging / prod** | **Databricks Asset Bundles** (`databricks.yml` + bundle deploy); aligns notebooks under `notebooks/` with CI/CD |
+
+### Team backlog (2026 ideas)
+
+Broader product, data, and economics ideas—complement the Databricks-focused tables above.
+
+| Theme | What to build | Notes |
+|---|---|---|
+| **Social & economic context** | Ingest **CDC Social Vulnerability Index (SVI)** and/or **Census / ACS** fields (e.g. median income, **vehicle access**, **broadband**) at **state or county** grain and join to cohort or geography keys. | Moves narratives from *“Black women in Tennessee have higher mortality”* toward *“This cohort overlaps high SVI / low vehicle access—barriers to the nearest screening sites.”* May require **facility location data** (e.g. HRSA, NCI, or hospital feeds) to phrase *“3 nearest screening centers”* literally. |
+| **Cohort explainability (UI)** | In **Cohort Drill-Down**, add a **tooltip, expandable row, or column** for “why flagged”—human-readable rationale tied to the model. | Options: **SHAP** / permutation importance on the trained GBC, PyCaret **`interpret_model`**, or template text from top categorical splits (`state`, `cancer_site`, `race`, `gender`). Expose via **`/api/cohorts`** enrichment or precomputed columns in the view. |
+| **Financial reasoning** | Model **estimated cost of deploying screening capacity** (capital + operating per unit or per site-year) **vs.** **downstream cost of late-stage care** (order-of-magnitude literature or payer-specific tables). | Add a **governed assumptions table** in UC (ranges + citations) and optional **API or planner column** (e.g. “avoided late-stage spend proxy”). Requires **clear disclaimers**: planning / education only, **not** clinical or financial advice. |
+| **Hospital value & “how we make money”** | Articulate **value capture**: fewer advanced diagnoses, better capacity planning, grant reporting, **shared savings / ACO**-style quality metrics, or **payer contracts**. | Primarily **GTM / product strategy** and customer discovery; the app can later surface **KPIs** (e.g. NPV of avoided cases) once cost modules exist. |
 
 ---
 
@@ -433,4 +447,4 @@ The technical pivot is a feature, not a limitation — it demonstrates that the 
 
 ---
 
-*Last updated: April 2, 2026 — lakehouse pipeline documented; `notebooks/ml` + Delta + capacity math; app live; 2,804 high-risk cohorts scored*
+*Last updated: April 2, 2026 — lakehouse pipeline documented; `notebooks/ml` + Delta + capacity math; team backlog (SVI, explainability, DABs, economics); app live; 2,804 high-risk cohorts scored*
