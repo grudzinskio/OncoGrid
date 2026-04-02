@@ -17,10 +17,10 @@ From the project root:
 
 ```bash
 uv sync
-uv run uvicorn app.backend.main:app --reload
+uv run app/backend/main.py
 ```
 
-API available at http://localhost:8000 — Swagger UI at http://localhost:8000/docs.
+API available at http://localhost:8003 — Swagger UI at http://localhost:8003/docs.
 
 ### Endpoints
 
@@ -43,7 +43,7 @@ npm install
 npm run dev
 ```
 
-Frontend available at http://localhost:5173.
+Frontend available at http://localhost:5176.
 
 ### New dependencies installed
 
@@ -57,5 +57,5 @@ Frontend available at http://localhost:5173.
 
 - Both backend and frontend must run simultaneously.
 - The backend uses **Databricks OAuth** — a browser window opens on first connection.
-- The Vite dev server proxies `/api` and `/forecasting` to `http://localhost:8000`, so no CORS config is needed during development.
+- The Vite dev server proxies `/api` and `/forecasting` to `http://localhost:8003`, so no CORS config is needed during development.
 - All cancer data queries target `defibrillating_databricks.cancer_data.oncogrid_query_view`.

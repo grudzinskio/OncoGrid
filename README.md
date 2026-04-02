@@ -68,7 +68,7 @@ Edit `.env` with your Databricks credentials.
 To start the backend API:
 
 ```bash
-uv run uvicorn app.backend.main:app --reload
+uv run app/backend/main.py
 ```
 
 If you also want the frontend, see `app/README.md`.

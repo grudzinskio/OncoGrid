@@ -1,6 +1,15 @@
+import sys
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
+import uvicorn
+
+# Allow running this file directly with `python app/backend/main.py`.
+ROOT_DIR = Path(__file__).resolve().parents[2]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
 from app.backend.routers import cohorts, forecasting, geo_info, overview, simulations, states
 
@@ -33,3 +42,6 @@ async def root():
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+if __name__ == "__main__":
+    uvicorn.run("app.backend.main:app", host="localhost", port=8003, reload=True, log_level="debug")

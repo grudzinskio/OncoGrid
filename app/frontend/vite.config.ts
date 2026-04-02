@@ -4,9 +4,10 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: {
+    port: 5176,
     proxy: {
-      '/api': 'http://localhost:8000',
-      '/forecasting': 'http://localhost:8000',
+      '/api': 'http://localhost:8003',
+      '/forecasting': 'http://localhost:8003',
     },
   },
 })
