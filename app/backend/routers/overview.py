@@ -11,6 +11,9 @@ from app.backend.models.schemas import (
 )
 from app.backend.services.clients.databricks_client import databricks_client
 
+import logging
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/api", tags=["overview"])
 
 # Per-cancer-site rows for a single state (aggregate race/gender for volume KPIs).
@@ -108,10 +111,12 @@ async def get_overview(state: str = Query("all", description="State name or 'all
         if state.lower() == "all":
             return await _all_states_overview()
         return await _single_state_overview(state)
-    except HTTPException:
+    except HTTPException as e:
+        logger.error(f"HTTPException: {e}")
         raise
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except Exception as e:
+        logger.error(f"Exception: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 async def _single_state_overview(state: str) -> OverviewResponse:

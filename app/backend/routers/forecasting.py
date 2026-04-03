@@ -7,6 +7,9 @@ from app.backend.models.schemas import (
 )
 from app.backend.services.clients.databricks_client import databricks_client
 
+import logging
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/forecasting", tags=["forecasting"])
 
 
@@ -41,7 +44,8 @@ def _get_cluster_id(state: str) -> int | None:
         match = df[df["state"].str.lower() == state.lower()]
         if not match.empty:
             return int(match.iloc[0]["cluster_id"])
-    except Exception:
+    except Exception as e:
+        logger.error(f"Exception: {e}")
         pass
     return None
 
@@ -49,12 +53,16 @@ def _get_cluster_id(state: str) -> int | None:
 @router.get("/filters", response_model=ForecastFilters)
 async def forecast_filters():
     """Available filter values for forecast dropdowns."""
-    df = databricks_client.get_table("state_forecasts")
-    return ForecastFilters(
-        states=sorted(df["state"].unique().tolist()),
-        cancer_sites=sorted(df["cancer_site"].unique().tolist()),
-        genders=sorted(df["gender"].unique().tolist()),
-    )
+    try:
+        df = databricks_client.get_table("state_forecasts")
+        return ForecastFilters(
+            states=sorted(df["state"].unique().tolist()),
+            cancer_sites=sorted(df["cancer_site"].unique().tolist()),
+            genders=sorted(df["gender"].unique().tolist()),
+        )
+    except Exception as e:
+        logger.error(f"Exception: {e}")
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.get("/series", response_model=ForecastSeries)
@@ -64,23 +72,26 @@ async def forecast_series(
     gender: str = Query("Male and Female", description="Gender filter"),
 ):
     """Single forecast series with historical + forecast + confidence intervals."""
-    df = databricks_client.get_table("state_forecasts")
+    try:
+        df = databricks_client.get_table("state_forecasts")
 
-    mask = (
-        (df["state"].str.lower() == state.lower())
-        & (df["cancer_site"] == cancer_site)
-        & (df["gender"] == gender)
-    )
-    filtered = df[mask]
-
-    if filtered.empty:
-        raise HTTPException(
-            status_code=404,
-            detail=f"No forecast found for state='{state}', cancer_site='{cancer_site}', gender='{gender}'",
+        mask = (
+            (df["state"].str.lower() == state.lower())
+            & (df["cancer_site"] == cancer_site)
+            & (df["gender"] == gender)
         )
+        filtered = df[mask]
 
-    cluster_id = _get_cluster_id(state)
-    return _build_series(filtered, cluster_id)
+        if filtered.empty:
+            logger.error(f"No forecast found for state='{state}', cancer_site='{cancer_site}', gender='{gender}'")
+            raise HTTPException(status_code=404, detail="No forecast found for the given parameters")
+
+        cluster_id = _get_cluster_id(state)
+        return _build_series(filtered, cluster_id)
+
+    except Exception as e:
+        logger.error(f"Exception: {e}")
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.get("/compare", response_model=list[ForecastSeries])
@@ -90,26 +101,32 @@ async def forecast_compare(
     gender: str = Query("Male and Female", description="Gender filter"),
 ):
     """Side-by-side forecast comparison for multiple states."""
-    state_list = [s.strip() for s in states.split(",")]
-    if len(state_list) > 5:
-        raise HTTPException(status_code=400, detail="Maximum 5 states for comparison")
+    try:
+        state_list = [s.strip() for s in states.split(",")]
+        if len(state_list) > 5:
+            raise HTTPException(status_code=400, detail="Maximum 5 states for comparison")
 
-    df = databricks_client.get_table("state_forecasts")
+        df = databricks_client.get_table("state_forecasts")
 
-    results = []
-    for state_name in state_list:
-        mask = (
-            (df["state"].str.lower() == state_name.lower())
-            & (df["cancer_site"] == cancer_site)
-            & (df["gender"] == gender)
-        )
-        filtered = df[mask]
-        if filtered.empty:
-            continue
-        cluster_id = _get_cluster_id(state_name)
-        results.append(_build_series(filtered, cluster_id))
+        results = []
+        for state_name in state_list:
+            mask = (
+                (df["state"].str.lower() == state_name.lower())
+                & (df["cancer_site"] == cancer_site)
+                & (df["gender"] == gender)
+            )
+            filtered = df[mask]
+            if filtered.empty:
+                continue
+            cluster_id = _get_cluster_id(state_name)
+            results.append(_build_series(filtered, cluster_id))
 
-    if not results:
-        raise HTTPException(status_code=404, detail="No forecasts found for the given states")
+        if not results:
+            logger.error(f"No forecasts found for the given states: {state_list}")
+            raise HTTPException(status_code=404, detail="No forecasts found for the given states")
 
-    return results
+        return results
+
+    except Exception as e:
+        logger.error(f"Exception: {e}")
+        raise HTTPException(status_code=500, detail=str(e)) from e

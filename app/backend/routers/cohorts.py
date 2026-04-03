@@ -5,6 +5,10 @@ from fastapi import APIRouter, HTTPException, Query
 from app.backend.models.schemas import CohortRow, CohortsResponse
 from app.backend.services.clients.databricks_client import databricks_client
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/api", tags=["cohorts"])
 
 _COHORTS_SQL = """
@@ -80,7 +84,9 @@ async def get_cohorts(
 
         return CohortsResponse(state=state, cancer_site=cancer_site, cohorts=cohorts)
 
-    except HTTPException:
+    except HTTPException as e:
+        logger.error(f"HTTPException: {e}")
         raise
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except Exception as e:
+        logger.error(f"Exception: {e}")
+        raise HTTPException(status_code=500, detail=str(e)) from e
