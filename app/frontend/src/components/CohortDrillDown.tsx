@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { fetchCohorts, type CohortRow } from '../api/cohorts'
+import { cohortFlagExplanation, cohortFlagSummary } from '../utils/cohortFlagExplanation'
 import RiskPill from './shared/RiskPill'
 import PriorityBadge from './shared/PriorityBadge'
 
@@ -117,6 +118,14 @@ export default function CohortDrillDown({ state, cancerSite, onBack, theme }: Co
                 <SortHeader label="Gender" col="gender" />
                 <SortHeader label="Risk Prob." col="high_risk_probability" />
                 <SortHeader label="Priority" col="oncogrid_priority" />
+                <th
+                  className={`px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider ${
+                    isDark ? 'text-slate-400' : 'text-slate-600'
+                  }`}
+                  title="Why this cohort received its OncoGrid priority and how the GBC model scored it. Hover a row for the full explanation."
+                >
+                  Why flagged
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -130,11 +139,19 @@ export default function CohortDrillDown({ state, cancerSite, onBack, theme }: Co
                   <td className="px-3 py-2">
                     <PriorityBadge priority={row.oncogrid_priority} />
                   </td>
+                  <td
+                    className={`px-3 py-2 text-xs max-w-[14rem] ${isDark ? 'text-slate-300' : 'text-slate-700'}`}
+                    title={cohortFlagExplanation(row)}
+                  >
+                    <span className="cursor-help border-b border-dotted border-current/40">
+                      {cohortFlagSummary(row.oncogrid_priority)}
+                    </span>
+                  </td>
                 </tr>
               ))}
               {sorted.length === 0 && (
                 <tr>
-                  <td colSpan={4} className={`px-3 py-8 text-center text-xs ${isDark ? 'text-slate-500' : 'text-slate-600'}`}>
+                  <td colSpan={5} className={`px-3 py-8 text-center text-xs ${isDark ? 'text-slate-500' : 'text-slate-600'}`}>
                     No cohort data available.
                   </td>
                 </tr>
