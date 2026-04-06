@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import Layout from './components/Layout'
 import USMap from './components/USMap'
 import StatePanel from './components/StatePanel'
@@ -9,12 +9,24 @@ import { type NavView } from './components/LeftNav'
 import { fetchStateOverview, type OverviewResponse } from './api/overview'
 
 export default function App() {
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    const saved = localStorage.getItem('frontend-theme')
+    return saved === 'light' ? 'light' : 'dark'
+  })
   const [activeView, setActiveView] = useState<NavView>('map')
   const [selectedState, setSelectedState] = useState<string | null>(null)
   const [selectedCancerSite, setSelectedCancerSite] = useState<string | null>(null)
   const [rightPanelOpen, setRightPanelOpen] = useState(false)
   const [stateOverview, setStateOverview] = useState<OverviewResponse | null>(null)
   const [overviewLoading, setOverviewLoading] = useState(false)
+
+  useEffect(() => {
+    localStorage.setItem('frontend-theme', theme)
+  }, [theme])
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme(prev => (prev === 'dark' ? 'light' : 'dark'))
+  }, [])
 
   const handleStateClick = useCallback(async (state: string) => {
     setSelectedState(state)
@@ -75,54 +87,60 @@ export default function App() {
         <StatePanel
           overview={stateOverview}
           onCancerSiteClick={handleCancerSiteClick}
+          theme={theme}
         />
       )
     }
     return null
   })()
 
+  const showRightPanel = activeView === 'map' && rightPanelOpen && selectedState !== null
+
   return (
     <Layout
       activeView={activeView}
       onNavigate={handleNavigate}
-      rightPanelOpen={rightPanelOpen}
+      theme={theme}
+      onToggleTheme={handleToggleTheme}
+      rightPanelOpen={showRightPanel}
       onClosePanel={handleClosePanel}
       rightPanelContent={rightPanelContent}
     >
       {/* Map — always mounted, hidden when another view is active */}
       <div className={`absolute inset-0 ${activeView === 'map' || activeView === 'cohorts' ? 'block' : 'hidden'}`}>
         <div className={`absolute inset-0 ${activeView === 'cohorts' ? 'invisible' : 'visible'}`}>
-          <USMap selectedState={selectedState} onStateClick={handleStateClick} />
+          <USMap selectedState={selectedState} onStateClick={handleStateClick} theme={theme} />
         </div>
       </div>
 
       {/* Cohort Drill-Down */}
       {activeView === 'cohorts' && selectedState && selectedCancerSite && (
-        <div className="absolute inset-0 bg-slate-950 overflow-auto">
+        <div className={`absolute inset-0 overflow-auto ${theme === 'dark' ? 'bg-slate-950' : 'bg-slate-100'}`}>
           <CohortDrillDown
             state={selectedState}
             cancerSite={selectedCancerSite}
             onBack={handleBackToMap}
+            theme={theme}
           />
         </div>
       )}
       {activeView === 'cohorts' && (!selectedState || !selectedCancerSite) && (
-        <div className="absolute inset-0 flex items-center justify-center text-slate-500 text-sm">
+        <div className={`absolute inset-0 flex items-center justify-center text-sm ${theme === 'dark' ? 'text-slate-500' : 'text-slate-600'}`}>
           Select a state and cancer site from the map to drill down.
         </div>
       )}
 
       {/* Resource Planner */}
       {activeView === 'planner' && (
-        <div className="absolute inset-0 bg-slate-950 overflow-auto">
-          <ResourcePlanner />
+        <div className={`absolute inset-0 overflow-auto ${theme === 'dark' ? 'bg-slate-950' : 'bg-slate-100'}`}>
+          <ResourcePlanner theme={theme} />
         </div>
       )}
 
       {/* Forecast */}
       {activeView === 'forecast' && (
-        <div className="absolute inset-0 bg-slate-950 overflow-auto">
-          <ForecastView />
+        <div className={`absolute inset-0 overflow-auto ${theme === 'dark' ? 'bg-slate-950' : 'bg-slate-100'}`}>
+          <ForecastView theme={theme} />
         </div>
       )}
     </Layout>

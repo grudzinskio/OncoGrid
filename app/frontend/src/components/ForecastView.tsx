@@ -11,7 +11,12 @@ import {
 } from 'recharts'
 import { fetchForecastFilters, fetchForecastSeries, type ForecastFilters, type ForecastSeries } from '../api/forecasts'
 
-export default function ForecastView() {
+interface ForecastViewProps {
+  theme: 'dark' | 'light'
+}
+
+export default function ForecastView({ theme }: ForecastViewProps) {
+  const isDark = theme === 'dark'
   const [filters, setFilters] = useState<ForecastFilters | null>(null)
   const [selectedState, setSelectedState] = useState('')
   const [selectedSite, setSelectedSite] = useState('')
@@ -64,10 +69,14 @@ export default function ForecastView() {
           { label: 'Gender', value: selectedGender, set: setSelectedGender, options: filters?.genders ?? [] },
         ].map(({ label, value, set, options }) => (
           <div key={label} className="flex items-center gap-2">
-            <span className="text-xs text-slate-400 uppercase tracking-wider">{label}</span>
+            <span className={`text-xs uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{label}</span>
             <select
               title={label}
-              className="bg-slate-800 border border-slate-600 text-white text-sm px-2 py-1 focus:outline-none focus:border-slate-400"
+              className={`text-sm px-2 py-1 focus:outline-none ${
+                isDark
+                  ? 'bg-slate-800 border border-slate-600 text-white focus:border-slate-400'
+                  : 'bg-white border border-slate-300 text-slate-900 focus:border-slate-500'
+              }`}
               value={value}
               onChange={e => set(e.target.value)}
             >
@@ -103,8 +112,12 @@ export default function ForecastView() {
                 label={{ value: 'Rate per 100K', angle: -90, position: 'insideLeft', fill: '#64748b', fontSize: 10 }}
               />
               <Tooltip
-                contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155', fontSize: 11 }}
-                labelStyle={{ color: '#fff' }}
+                  contentStyle={{
+                    backgroundColor: isDark ? '#1e293b' : '#ffffff',
+                    border: isDark ? '1px solid #334155' : '1px solid #cbd5e1',
+                    fontSize: 11,
+                  }}
+                labelStyle={{ color: isDark ? '#fff' : '#0f172a' }}
                 formatter={(value: number, name: string) => {
                   const labels: Record<string, string> = {
                     historical: 'Historical',
@@ -118,9 +131,9 @@ export default function ForecastView() {
               {lastHistoricalYear > 0 && (
                 <ReferenceLine
                   x={lastHistoricalYear}
-                  stroke="#475569"
+                  stroke={isDark ? '#475569' : '#94a3b8'}
                   strokeDasharray="4 2"
-                  label={{ value: 'Forecast →', fill: '#64748b', fontSize: 10, position: 'insideTopRight' }}
+                  label={{ value: 'Forecast →', fill: isDark ? '#64748b' : '#475569', fontSize: 10, position: 'insideTopRight' }}
                 />
               )}
               {/* Confidence interval shaded area */}
@@ -138,7 +151,7 @@ export default function ForecastView() {
                 type="monotone"
                 dataKey="lower"
                 stroke="none"
-                fill="#020617"
+                fill={isDark ? '#020617' : '#f8fafc'}
                 fillOpacity={1}
                 legendType="none"
                 name="lower"
@@ -172,29 +185,29 @@ export default function ForecastView() {
 
       {/* Model badge */}
       {series && !loading && (
-        <div className="flex items-center gap-4 shrink-0 border-t border-slate-700 pt-3">
+        <div className={`flex items-center gap-4 shrink-0 border-t pt-3 ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
           <div className="flex items-center gap-2 text-xs">
-            <span className="text-slate-400">Model</span>
-            <span className="border border-slate-600 px-2 py-0.5 text-slate-200 font-mono">
+            <span className={isDark ? 'text-slate-400' : 'text-slate-600'}>Model</span>
+            <span className={`border px-2 py-0.5 font-mono ${isDark ? 'border-slate-600 text-slate-200' : 'border-slate-300 text-slate-800'}`}>
               {series.best_model}
             </span>
           </div>
           <div className="flex items-center gap-2 text-xs">
-            <span className="text-slate-400">MAE</span>
-            <span className="border border-slate-600 px-2 py-0.5 text-slate-200 font-mono">
+            <span className={isDark ? 'text-slate-400' : 'text-slate-600'}>MAE</span>
+            <span className={`border px-2 py-0.5 font-mono ${isDark ? 'border-slate-600 text-slate-200' : 'border-slate-300 text-slate-800'}`}>
               {series.mae.toFixed(3)}
             </span>
           </div>
           <div className="flex items-center gap-3 ml-auto">
-            <span className="flex items-center gap-1 text-xs text-slate-400">
+            <span className={`flex items-center gap-1 text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
               <span className="inline-block w-6 h-0.5 bg-blue-500" />
               Historical
             </span>
-            <span className="flex items-center gap-1 text-xs text-slate-400">
+            <span className={`flex items-center gap-1 text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
               <span className="inline-block w-6 border-t-2 border-dashed border-red-500" />
               Forecast
             </span>
-            <span className="flex items-center gap-1 text-xs text-slate-400">
+            <span className={`flex items-center gap-1 text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
               <span className="inline-block w-4 h-3 bg-red-600 opacity-20 border border-red-600" />
               95% CI
             </span>

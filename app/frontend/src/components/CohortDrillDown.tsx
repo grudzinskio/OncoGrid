@@ -9,9 +9,11 @@ interface CohortDrillDownProps {
   state: string
   cancerSite: string
   onBack: () => void
+  theme: 'dark' | 'light'
 }
 
-export default function CohortDrillDown({ state, cancerSite, onBack }: CohortDrillDownProps) {
+export default function CohortDrillDown({ state, cancerSite, onBack, theme }: CohortDrillDownProps) {
+  const isDark = theme === 'dark'
   const [cohorts, setCohorts] = useState<CohortRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -48,7 +50,9 @@ export default function CohortDrillDown({ state, cancerSite, onBack }: CohortDri
 
   const SortHeader = ({ label, col }: { label: string; col: SortKey }) => (
     <th
-      className="px-3 py-2 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider cursor-pointer select-none hover:text-white"
+      className={`px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider cursor-pointer select-none ${
+        isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+      }`}
       onClick={() => handleSort(col)}
     >
       {label}
@@ -59,17 +63,19 @@ export default function CohortDrillDown({ state, cancerSite, onBack }: CohortDri
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Breadcrumb */}
-      <div className="px-4 py-3 border-b border-slate-700 shrink-0">
-        <div className="flex items-center gap-1 text-xs text-slate-400 mb-2">
-          <button onClick={onBack} className="hover:text-white transition-colors">All States</button>
+      <div className={`px-4 py-3 border-b shrink-0 ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
+        <div className={`flex items-center gap-1 text-xs mb-2 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+          <button onClick={onBack} className={isDark ? 'hover:text-white transition-colors' : 'hover:text-slate-900 transition-colors'}>All States</button>
           <span>›</span>
-          <button onClick={onBack} className="hover:text-white transition-colors">{state}</button>
+          <button onClick={onBack} className={isDark ? 'hover:text-white transition-colors' : 'hover:text-slate-900 transition-colors'}>{state}</button>
           <span>›</span>
-          <span className="text-slate-200 truncate max-w-48">{cancerSite}</span>
+          <span className={`truncate max-w-48 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{cancerSite}</span>
         </div>
         <button
           onClick={onBack}
-          className="text-xs text-slate-400 hover:text-white transition-colors flex items-center gap-1"
+          className={`text-xs transition-colors flex items-center gap-1 ${
+            isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+          }`}
         >
           <span>←</span> Back to Map
         </button>
@@ -96,7 +102,7 @@ export default function CohortDrillDown({ state, cancerSite, onBack }: CohortDri
       {/* Table */}
       <div className="flex-1 overflow-auto">
         {loading && (
-          <div className="flex items-center justify-center h-32 text-slate-500 text-sm">
+          <div className={`flex items-center justify-center h-32 text-sm ${isDark ? 'text-slate-500' : 'text-slate-600'}`}>
             Loading cohorts…
           </div>
         )}
@@ -105,7 +111,7 @@ export default function CohortDrillDown({ state, cancerSite, onBack }: CohortDri
         )}
         {!loading && !error && (
           <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-slate-900 border-b border-slate-700">
+            <thead className={`sticky top-0 border-b ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-100 border-slate-200'}`}>
               <tr>
                 <SortHeader label="Race" col="race" />
                 <SortHeader label="Gender" col="gender" />
@@ -115,9 +121,9 @@ export default function CohortDrillDown({ state, cancerSite, onBack }: CohortDri
             </thead>
             <tbody>
               {sorted.map((row, i) => (
-                <tr key={i} className="border-b border-slate-700 hover:bg-slate-800">
-                  <td className="px-3 py-2 text-slate-200 text-xs">{row.race}</td>
-                  <td className="px-3 py-2 text-slate-200 text-xs">{row.gender}</td>
+                <tr key={i} className={`border-b ${isDark ? 'border-slate-700 hover:bg-slate-800' : 'border-slate-200 hover:bg-slate-50'}`}>
+                  <td className={`px-3 py-2 text-xs ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{row.race}</td>
+                  <td className={`px-3 py-2 text-xs ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>{row.gender}</td>
                   <td className="px-3 py-2">
                     <RiskPill probability={row.high_risk_probability} />
                   </td>
@@ -128,7 +134,7 @@ export default function CohortDrillDown({ state, cancerSite, onBack }: CohortDri
               ))}
               {sorted.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="px-3 py-8 text-center text-slate-500 text-xs">
+                  <td colSpan={4} className={`px-3 py-8 text-center text-xs ${isDark ? 'text-slate-500' : 'text-slate-600'}`}>
                     No cohort data available.
                   </td>
                 </tr>

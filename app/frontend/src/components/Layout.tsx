@@ -6,6 +6,8 @@ import RightPanel from './RightPanel'
 interface LayoutProps {
   activeView: NavView
   onNavigate: (view: NavView) => void
+  theme: 'dark' | 'light'
+  onToggleTheme: () => void
   rightPanelOpen: boolean
   onClosePanel: () => void
   rightPanelContent: ReactNode
@@ -15,22 +17,27 @@ interface LayoutProps {
 export default function Layout({
   activeView,
   onNavigate,
+  theme,
+  onToggleTheme,
   rightPanelOpen,
   onClosePanel,
   rightPanelContent,
   children,
 }: LayoutProps) {
+  const isDark = theme === 'dark'
   return (
-    <div className="flex flex-col h-screen bg-slate-950 text-white overflow-hidden">
-      <TopBar />
+    <div className={`flex flex-col h-screen overflow-hidden ${isDark ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-900'}`}>
+      <TopBar theme={theme} onToggleTheme={onToggleTheme} />
       <div className="flex flex-1 overflow-hidden">
-        <LeftNav activeView={activeView} onNavigate={onNavigate} />
+        <LeftNav activeView={activeView} onNavigate={onNavigate} theme={theme} />
         <main className="flex-1 overflow-hidden relative">
           {children}
         </main>
-        <RightPanel open={rightPanelOpen} onClose={onClosePanel}>
-          {rightPanelContent}
-        </RightPanel>
+        {rightPanelOpen && (
+          <RightPanel open={rightPanelOpen} onClose={onClosePanel} theme={theme}>
+            {rightPanelContent}
+          </RightPanel>
+        )}
       </div>
     </div>
   )

@@ -4,10 +4,10 @@ import { DeckGL } from '@deck.gl/react'
 import { GeoJsonLayer } from '@deck.gl/layers'
 import type { PickingInfo } from '@deck.gl/core'
 import * as topojson from 'topojson-client'
-import type { Topology } from 'topojson-specification'
+import type { GeometryObject, Topology } from 'topojson-specification'
 import type { Feature, FeatureCollection } from 'geojson'
 
-import { MAP_STYLE } from '../theme'
+import { MAP_STYLE, MAP_STYLE_LIGHT } from '../theme'
 import { fetchAllStatesOverview, type StateSummary } from '../api/overview'
 
 const US_TOPOJSON_URL = 'https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json'
@@ -59,11 +59,13 @@ interface TooltipState {
 interface USMapProps {
   selectedState: string | null
   onStateClick: (state: string) => void
+  theme: 'dark' | 'light'
 }
 
 const INITIAL_VIEW = { longitude: -98.5, latitude: 39.5, zoom: 3.5, pitch: 0, bearing: 0 }
 
-export default function USMap({ selectedState, onStateClick }: USMapProps) {
+export default function USMap({ selectedState, onStateClick, theme }: USMapProps) {
+  const isDark = theme === 'dark'
   const [geoData, setGeoData] = useState<FeatureCollection | null>(null)
   const [stateSummaries, setStateSummaries] = useState<globalThis.Map<string, StateSummary>>(new globalThis.Map())
   const [hpRange, setHpRange] = useState<[number, number]>([0, 1])
@@ -75,7 +77,7 @@ export default function USMap({ selectedState, onStateClick }: USMapProps) {
       fetch(US_TOPOJSON_URL).then(r => r.json() as Promise<Topology>),
       fetchAllStatesOverview(),
     ]).then(([topology, overview]) => {
-      const topo = topology as Topology & { objects: { states: topojson.GeometryCollection } }
+      const topo = topology as Topology & { objects: { states: GeometryObject } }
       const geo = topojson.feature(topo, topo.objects.states) as unknown as FeatureCollection
       const features = geo.features.map((f: Feature) => {
         const id = String(f.id ?? '').padStart(2, '0')
@@ -146,7 +148,8 @@ export default function USMap({ selectedState, onStateClick }: USMapProps) {
             const count = summary?.high_priority_count ?? 0
             const isHovered = tooltip?.stateName === stateName
             const opacity = isHovered ? 0.95 : 0.75
-            if (count === 0) return [30, 41, 59, Math.round(opacity * 255)] // slate-800 for zero
+            // Zero high-risk cohorts = lowest risk on the legend scale (green), not "no data" gray
+            if (count === 0) return hpColor(0, opacity)
             return hpColor(normalize(count), opacity)
           },
           getLineColor: (f: Feature) => {
@@ -177,37 +180,41 @@ export default function USMap({ selectedState, onStateClick }: USMapProps) {
         onViewStateChange={({ viewState: vs }) => setViewState(vs as typeof INITIAL_VIEW)}
         controller
         layers={layers}
-        style={{ position: 'absolute', inset: 0 }}
+        style={{ position: 'absolute', inset: '0' }}
       >
-        <MapGL mapStyle={MAP_STYLE} />
+        <MapGL mapStyle={isDark ? MAP_STYLE : MAP_STYLE_LIGHT} />
       </DeckGL>
 
       {/* Tooltip */}
       {tooltip && (
         <div
-          className="absolute z-20 pointer-events-none border border-slate-600 bg-slate-900/95 text-white text-xs p-2 min-w-40"
+          className={`absolute z-20 pointer-events-none border text-xs p-2 min-w-40 ${
+            isDark ? 'border-slate-600 bg-slate-900/95 text-white' : 'border-slate-300 bg-white/95 text-slate-900'
+          }`}
           style={{ left: tooltip.x + 14, top: tooltip.y - 12 }}
         >
           <div className="font-semibold mb-1.5 text-sm">{tooltip.stateName}</div>
-          <div className="flex justify-between gap-4 text-slate-300">
+          <div className={`flex justify-between gap-4 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
             <span>High-risk cohorts (model)</span>
             <span className="font-mono text-red-400 font-semibold">{tooltip.highPriority}</span>
           </div>
-          <div className="flex justify-between gap-4 text-slate-300">
+          <div className={`flex justify-between gap-4 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
             <span>Machines needed</span>
-            <span className="font-mono text-white">{tooltip.machines.toLocaleString()}</span>
+            <span className={`font-mono ${isDark ? 'text-white' : 'text-slate-900'}`}>{tooltip.machines.toLocaleString()}</span>
           </div>
-          <div className="flex justify-between gap-4 text-slate-300">
+          <div className={`flex justify-between gap-4 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
             <span>Worst priority</span>
-            <span className="font-mono text-slate-200">{tooltip.worstPriority.replace('_', ' ')}</span>
+            <span className={`font-mono ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>{tooltip.worstPriority.replace('_', ' ')}</span>
           </div>
         </div>
       )}
 
       {/* Color scale legend */}
       {geoData && (
-        <div className="absolute bottom-6 left-4 z-10 bg-slate-900/90 border border-slate-700 p-3 min-w-48">
-          <div className="text-xs text-slate-400 uppercase tracking-wider mb-2">
+        <div className={`absolute bottom-6 left-4 z-10 p-3 min-w-48 border ${
+          isDark ? 'bg-slate-900/90 border-slate-700' : 'bg-white/95 border-slate-300'
+        }`}>
+          <div className={`text-xs uppercase tracking-wider mb-2 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
             GBC Model High-Risk Cohorts / State
           </div>
           <div
@@ -216,17 +223,17 @@ export default function USMap({ selectedState, onStateClick }: USMapProps) {
               background: 'linear-gradient(to right, #16a34a, #ca8a04, #dc2626)',
             }}
           />
-          <div className="flex justify-between text-xs font-mono text-slate-300">
+          <div className={`flex justify-between text-xs font-mono ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
             <span>{lo}</span>
             <span>{Math.round((lo + hi) / 2)}</span>
             <span>{hi}</span>
           </div>
-          <div className="flex justify-between text-[10px] text-slate-500 mt-0.5">
+          <div className={`flex justify-between text-[10px] mt-0.5 ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
             <span>lower risk</span>
             <span>higher risk</span>
           </div>
-          <div className="mt-2 flex items-center gap-2 text-[10px] text-slate-500">
-            <span className="inline-block w-3 h-3 bg-slate-800 border border-slate-600" />
+          <div className={`mt-2 flex items-center gap-2 text-[10px] ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
+            <span className={`inline-block w-3 h-3 border ${isDark ? 'bg-slate-800 border-slate-600' : 'bg-slate-200 border-slate-400'}`} />
             <span>no data</span>
           </div>
         </div>

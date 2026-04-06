@@ -1,10 +1,11 @@
-import { NAV_BG, ACCENT } from '../theme'
+import { ACCENT } from '../theme'
 
 export type NavView = 'map' | 'cohorts' | 'planner' | 'forecast'
 
 interface LeftNavProps {
   activeView: NavView
   onNavigate: (view: NavView) => void
+  theme: 'dark' | 'light'
 }
 
 const NAV_ITEMS: { view: NavView; label: string; icon: JSX.Element }[] = [
@@ -46,11 +47,13 @@ const NAV_ITEMS: { view: NavView; label: string; icon: JSX.Element }[] = [
   },
 ]
 
-export default function LeftNav({ activeView, onNavigate }: LeftNavProps) {
+export default function LeftNav({ activeView, onNavigate, theme }: LeftNavProps) {
+  const isDark = theme === 'dark'
   return (
     <nav
-      className="flex flex-col items-center py-4 gap-1 shrink-0 w-16 border-r border-slate-700"
-      style={{ backgroundColor: NAV_BG }}
+      className={`flex flex-col items-center py-4 gap-1 shrink-0 w-16 border-r ${
+        isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-slate-50'
+      }`}
     >
       {NAV_ITEMS.map(({ view, label, icon }) => {
         const isActive = activeView === view
@@ -60,7 +63,9 @@ export default function LeftNav({ activeView, onNavigate }: LeftNavProps) {
             onClick={() => onNavigate(view)}
             title={label}
             className={`relative flex flex-col items-center justify-center w-full py-3 gap-1 text-xs transition-colors ${
-              isActive ? 'text-white' : 'text-slate-500 hover:text-slate-300'
+              isActive
+                ? (isDark ? 'text-white' : 'text-slate-900')
+                : (isDark ? 'text-slate-500 hover:text-slate-300' : 'text-slate-500 hover:text-slate-700')
             }`}
           >
             {isActive && (

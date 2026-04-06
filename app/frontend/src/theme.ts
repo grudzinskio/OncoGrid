@@ -10,6 +10,7 @@ export type Priority = keyof typeof PRIORITY_COLORS
 export const NAV_BG = '#0f172a'
 export const ACCENT = '#dc2626'
 export const MAP_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
+export const MAP_STYLE_LIGHT = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json'
 
 export const PRIORITY_ORDER: Record<Priority, number> = {
   HIGH_PRIORITY: 0,
