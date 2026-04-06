@@ -21,3 +21,12 @@ body,
   width: 100%;
   height: 100%;
 }
+
+/*
+  Default MapLibre logo + attribution stay in the map DOM under DeckGL’s canvas.
+  We render attribution in USMap.tsx above the map; hide built-in controls here.
+*/
+a.maplibregl-ctrl-logo,
+.maplibregl-ctrl-attrib {
+  display: none !important;
+}

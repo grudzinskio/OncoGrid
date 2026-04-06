@@ -182,8 +182,36 @@ export default function USMap({ selectedState, onStateClick, theme }: USMapProps
         layers={layers}
         style={{ position: 'absolute', inset: '0' }}
       >
-        <MapGL mapStyle={isDark ? MAP_STYLE : MAP_STYLE_LIGHT} />
+        <MapGL
+          mapStyle={isDark ? MAP_STYLE : MAP_STYLE_LIGHT}
+          attributionControl={false}
+          maplibreLogo={false}
+        />
       </DeckGL>
+
+      {/*
+        Default MapLibre attribution sits under the DeckGL WebGL layer (states).
+        Render attribution here so it stays visible above the map overlay.
+      */}
+      <div
+        className={`pointer-events-auto absolute bottom-3 right-3 z-30 max-w-[min(100%,20rem)] rounded px-2 py-1 text-[10px] leading-snug shadow-sm ${
+          isDark
+            ? 'bg-slate-950/90 text-slate-400 [&_a]:text-slate-300 [&_a]:underline'
+            : 'bg-white/95 text-slate-600 shadow-slate-200 [&_a]:text-slate-800 [&_a]:underline'
+        }`}
+      >
+        <a href="https://maplibre.org/" target="_blank" rel="noopener noreferrer">
+          MapLibre
+        </a>
+        {' · '}
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
+          © OpenStreetMap
+        </a>
+        {' · '}
+        <a href="https://carto.com/about-carto/" target="_blank" rel="noopener noreferrer">
+          © CARTO
+        </a>
+      </div>
 
       {/* Tooltip */}
       {tooltip && (
