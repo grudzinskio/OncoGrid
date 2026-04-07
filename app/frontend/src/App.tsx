@@ -105,6 +105,7 @@ export default function App() {
       rightPanelOpen={showRightPanel}
       onClosePanel={handleClosePanel}
       rightPanelContent={rightPanelContent}
+      selectedState={selectedState}
     >
       {/* Map — always mounted, hidden when another view is active */}
       <div className={`absolute inset-0 ${activeView === 'map' || activeView === 'cohorts' ? 'block' : 'hidden'}`}>

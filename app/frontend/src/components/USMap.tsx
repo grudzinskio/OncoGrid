@@ -5,10 +5,30 @@ import { GeoJsonLayer } from '@deck.gl/layers'
 import type { PickingInfo } from '@deck.gl/core'
 import * as topojson from 'topojson-client'
 import type { GeometryObject, Topology } from 'topojson-specification'
-import type { Feature, FeatureCollection } from 'geojson'
+import type { Feature, FeatureCollection, Polygon, MultiPolygon } from 'geojson'
 
 import { MAP_STYLE, MAP_STYLE_LIGHT } from '../theme'
 import { fetchAllStatesOverview, type StateSummary } from '../api/overview'
+
+/** Returns the bounding-box centroid [lon, lat] of any GeoJSON polygon feature. */
+function getFeatureCentroid(feature: Feature): [number, number] {
+  const coords: number[][] = []
+  function collect(c: unknown) {
+    const arr = c as unknown[]
+    if (arr.length > 0 && typeof (arr[0] as number) === 'number') {
+      coords.push(arr as number[])
+    } else {
+      arr.forEach(collect)
+    }
+  }
+  collect((feature.geometry as Polygon | MultiPolygon).coordinates)
+  const lons = coords.map(c => c[0])
+  const lats = coords.map(c => c[1])
+  return [
+    (Math.min(...lons) + Math.max(...lons)) / 2,
+    (Math.min(...lats) + Math.max(...lats)) / 2,
+  ]
+}
 
 const US_TOPOJSON_URL = 'https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json'
 
@@ -54,6 +74,7 @@ interface TooltipState {
   machines: number
   highPriority: number
   worstPriority: string
+  noData: boolean
 }
 
 interface USMapProps {
@@ -105,19 +126,17 @@ export default function USMap({ selectedState, onStateClick, theme }: USMapProps
   const handleHover = useCallback((info: PickingInfo) => {
     if (info.object && info.coordinate) {
       const stateName: string = (info.object as Feature).properties?.stateName ?? ''
+      if (!stateName) { setTooltip(null); return }
       const summary = stateSummaries.get(stateName)
-      if (stateName && summary) {
-        setTooltip({
-          x: info.x,
-          y: info.y,
-          stateName,
-          machines: summary.total_machines_needed,
-          highPriority: summary.high_priority_count,
-          worstPriority: summary.worst_priority,
-        })
-      } else {
-        setTooltip(null)
-      }
+      setTooltip({
+        x: info.x,
+        y: info.y,
+        stateName,
+        machines: summary?.total_machines_needed ?? -1,
+        highPriority: summary?.high_priority_count ?? -1,
+        worstPriority: summary?.worst_priority ?? '',
+        noData: !summary,
+      })
     } else {
       setTooltip(null)
     }
@@ -125,10 +144,16 @@ export default function USMap({ selectedState, onStateClick, theme }: USMapProps
 
   const handleClick = useCallback((info: PickingInfo) => {
     if (info.object) {
-      const stateName: string = (info.object as Feature).properties?.stateName ?? ''
+      const feature = info.object as Feature
+      const stateName: string = feature.properties?.stateName ?? ''
       if (stateName) {
         onStateClick(stateName)
-        setViewState(prev => ({ ...prev, zoom: 5, pitch: 40 }))
+        try {
+          const [lon, lat] = getFeatureCentroid(feature)
+          setViewState(prev => ({ ...prev, longitude: lon, latitude: lat, zoom: 5, pitch: 40 }))
+        } catch {
+          setViewState(prev => ({ ...prev, zoom: 5, pitch: 40 }))
+        }
       }
     }
   }, [onStateClick])
@@ -145,12 +170,18 @@ export default function USMap({ selectedState, onStateClick, theme }: USMapProps
           getFillColor: (f: Feature) => {
             const stateName: string = (f as Feature).properties?.stateName ?? ''
             const summary = stateSummaries.get(stateName)
-            const count = summary?.high_priority_count ?? 0
             const isHovered = tooltip?.stateName === stateName
             const opacity = isHovered ? 0.95 : 0.75
-            // Zero high-risk cohorts = lowest risk on the legend scale (green), not "no data" gray
-            if (count === 0) return hpColor(0, opacity)
-            return hpColor(normalize(count), opacity)
+
+            // State not in the model at all → distinct "no data" slate color
+            if (!summary) {
+              const noDataOpacity = Math.round((isHovered ? 0.75 : 0.55) * 255)
+              return isDark
+                ? [51, 65, 85, noDataOpacity]   // slate-700
+                : [148, 163, 184, noDataOpacity] // slate-400
+            }
+
+            return hpColor(normalize(summary.high_priority_count), opacity)
           },
           getLineColor: (f: Feature) => {
             const stateName: string = (f as Feature).properties?.stateName ?? ''
@@ -161,7 +192,7 @@ export default function USMap({ selectedState, onStateClick, theme }: USMapProps
             return stateName === selectedState ? 2 : 1
           },
           updateTriggers: {
-            getFillColor: [stateSummaries, selectedState, tooltip?.stateName, hpRange],
+            getFillColor: [stateSummaries, selectedState, tooltip?.stateName, hpRange, isDark],
             getLineColor: [selectedState],
             getLineWidth: [selectedState],
           },
@@ -216,42 +247,53 @@ export default function USMap({ selectedState, onStateClick, theme }: USMapProps
       {/* Tooltip */}
       {tooltip && (
         <div
-          className={`absolute z-20 pointer-events-none border text-xs p-2 min-w-40 ${
-            isDark ? 'border-slate-600 bg-slate-900/95 text-white' : 'border-slate-300 bg-white/95 text-slate-900'
+          className={`absolute z-20 pointer-events-none rounded-lg shadow-2xl border text-xs p-3 min-w-44 backdrop-blur-sm ${
+            isDark
+              ? 'border-slate-600/60 bg-slate-900/95 text-white'
+              : 'border-slate-200 bg-white/97 text-slate-900 shadow-slate-300/50'
           }`}
-          style={{ left: tooltip.x + 14, top: tooltip.y - 12 }}
+          style={{ left: tooltip.x + 16, top: tooltip.y - 14 }}
         >
-          <div className="font-semibold mb-1.5 text-sm">{tooltip.stateName}</div>
-          <div className={`flex justify-between gap-4 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-            <span>High-risk cohorts (model)</span>
-            <span className="font-mono text-red-400 font-semibold">{tooltip.highPriority}</span>
+          <div className={`font-bold mb-2 text-sm border-b pb-1.5 ${isDark ? 'border-slate-700 text-white' : 'border-slate-100 text-slate-900'}`}>
+            {tooltip.stateName}
           </div>
-          <div className={`flex justify-between gap-4 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-            <span>Machines needed</span>
-            <span className={`font-mono ${isDark ? 'text-white' : 'text-slate-900'}`}>{tooltip.machines.toLocaleString()}</span>
-          </div>
-          <div className={`flex justify-between gap-4 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-            <span>Worst priority</span>
-            <span className={`font-mono ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>{tooltip.worstPriority.replace('_', ' ')}</span>
-          </div>
+          {tooltip.noData ? (
+            <div className={`flex items-center gap-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              <span className={`w-2.5 h-2.5 rounded-sm shrink-0 ${isDark ? 'bg-slate-700' : 'bg-slate-400'}`} />
+              <span>No data in model</span>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-1.5">
+              <div className={`flex justify-between items-center gap-6 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                <span>High-risk cohorts</span>
+                <span className="font-mono font-bold text-red-400">{tooltip.highPriority}</span>
+              </div>
+              <div className={`flex justify-between items-center gap-6 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                <span>Machines needed</span>
+                <span className={`font-mono font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>{tooltip.machines.toLocaleString()}</span>
+              </div>
+              <div className={`flex justify-between items-center gap-6 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                <span>Worst priority</span>
+                <span className={`font-mono text-[10px] ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>{tooltip.worstPriority.replaceAll('_', ' ')}</span>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
       {/* Color scale legend */}
       {geoData && (
-        <div className={`absolute bottom-6 left-4 z-10 p-3 min-w-48 border ${
-          isDark ? 'bg-slate-900/90 border-slate-700' : 'bg-white/95 border-slate-300'
+        <div className={`absolute bottom-6 left-4 z-10 p-3 min-w-52 rounded-lg shadow-lg border ${
+          isDark ? 'bg-slate-900/95 border-slate-700/70' : 'bg-white/97 border-slate-200 shadow-slate-300/40'
         }`}>
-          <div className={`text-xs uppercase tracking-wider mb-2 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-            GBC Model High-Risk Cohorts / State
+          <div className={`text-[10px] font-bold uppercase tracking-widest mb-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+            High-Risk Cohorts · GBC Model
           </div>
           <div
-            className="h-3 w-full mb-1"
-            style={{
-              background: 'linear-gradient(to right, #16a34a, #ca8a04, #dc2626)',
-            }}
+            className="h-2.5 w-full mb-1.5 rounded-full"
+            style={{ background: 'linear-gradient(to right, #16a34a, #ca8a04, #dc2626)' }}
           />
-          <div className={`flex justify-between text-xs font-mono ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+          <div className={`flex justify-between text-[10px] font-mono ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
             <span>{lo}</span>
             <span>{Math.round((lo + hi) / 2)}</span>
             <span>{hi}</span>
@@ -260,9 +302,11 @@ export default function USMap({ selectedState, onStateClick, theme }: USMapProps
             <span>lower risk</span>
             <span>higher risk</span>
           </div>
-          <div className={`mt-2 flex items-center gap-2 text-[10px] ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
-            <span className={`inline-block w-3 h-3 border ${isDark ? 'bg-slate-800 border-slate-600' : 'bg-slate-200 border-slate-400'}`} />
-            <span>no data</span>
+          <div className={`mt-2.5 pt-2 border-t flex items-center gap-2 text-[10px] ${
+            isDark ? 'border-slate-700 text-slate-400' : 'border-slate-200 text-slate-500'
+          }`}>
+            <span className={`inline-block w-3 h-3 rounded-sm shrink-0 ${isDark ? 'bg-slate-700' : 'bg-slate-400'}`} />
+            <span>No data in model</span>
           </div>
         </div>
       )}

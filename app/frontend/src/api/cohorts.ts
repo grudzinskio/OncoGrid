@@ -18,6 +18,10 @@ export interface CohortsResponse {
 export async function fetchCohorts(state: string, cancerSite: string): Promise<CohortsResponse> {
   const params = new URLSearchParams({ state, cancer_site: cancerSite })
   const res = await fetch(`/api/cohorts?${params}`)
-  if (!res.ok) throw new Error(`Failed to fetch cohorts: ${res.status}`)
+  if (res.status === 404) {
+    // No cohort rows for this state + cancer site combination — return empty gracefully
+    return { state, cancer_site: cancerSite, cohorts: [] }
+  }
+  if (!res.ok) throw new Error(`Failed to fetch cohorts (${res.status})`)
   return res.json() as Promise<CohortsResponse>
 }

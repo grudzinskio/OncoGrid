@@ -11,6 +11,7 @@ interface LayoutProps {
   rightPanelOpen: boolean
   onClosePanel: () => void
   rightPanelContent: ReactNode
+  selectedState?: string | null
   children: ReactNode
 }
 
@@ -22,6 +23,7 @@ export default function Layout({
   rightPanelOpen,
   onClosePanel,
   rightPanelContent,
+  selectedState,
   children,
 }: LayoutProps) {
   const isDark = theme === 'dark'
@@ -34,7 +36,7 @@ export default function Layout({
           {children}
         </main>
         {rightPanelOpen && (
-          <RightPanel open={rightPanelOpen} onClose={onClosePanel} theme={theme}>
+          <RightPanel open={rightPanelOpen} onClose={onClosePanel} theme={theme} stateName={selectedState}>
             {rightPanelContent}
           </RightPanel>
         )}
