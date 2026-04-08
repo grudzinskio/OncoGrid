@@ -83,3 +83,11 @@ uv add <package>
 
 - [John Snow Labs - Cancer Statistics Data Package](https://www.johnsnowlabs.com/marketplace/cancer-statistics-data-package/)
 - [Kaggle - US Cancer Analysis](https://www.kaggle.com/)
+
+## Databricks Pipeline + Agent Runbook
+
+- See [DATABRICKS_AGENT_RUNBOOK.md](DATABRICKS_AGENT_RUNBOOK.md) for:
+  - why Databricks notebook `.py` files look unusual locally
+  - exact notebook run order (`01 -> 05`)
+  - what the current OncoGrid agent does
+  - recommended upgrade path to production RAG

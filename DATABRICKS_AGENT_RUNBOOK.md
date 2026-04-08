@@ -1,0 +1,125 @@
+# OncoGrid Databricks Agent Runbook
+
+This guide explains:
+- why notebook `.py` files look unusual locally
+- how to run the full Databricks pipeline (01 -> 05)
+- what the current agent does
+- what to upgrade next
+
+## Why the notebook `.py` files look weird locally
+
+Files like `notebooks/final_pipeline/05_oncogrid_agent.py` are **Databricks source notebooks**, not normal Python modules.
+
+You will see markers like:
+- `# COMMAND ----------`
+- `# MAGIC %md`
+- `# MAGIC %pip install ...`
+
+That is expected. Databricks uses this format to represent notebook cells in plain text for Git.
+
+What this means:
+- You can version-control these files locally in Git.
+- You should **run them in Databricks** (Workspace/Repos notebook execution), not as regular local Python scripts.
+
+## Where to open and run notebooks
+
+Recommended:
+1. Push this repo to GitHub (or use your existing remote).
+2. In Databricks, open **Repos** and clone/sync this repo.
+3. Open files under `notebooks/final_pipeline/` directly in Databricks.
+4. Attach Serverless (or your target compute) and run cells.
+
+## Prerequisites
+
+Before running final pipeline notebooks, confirm:
+1. You have Unity Catalog permissions to create tables, views, functions, and models in:
+   - `defibrillating_databricks.cancer_data`
+   - `defibrillating_databricks.cancer_models`
+2. The upstream data tables from earlier project steps already exist.
+3. You can access the model endpoint used by notebook 05:
+   - `databricks-meta-llama-3-3-70b-instruct`
+   - `databricks-bge-large-en` (embedding endpoint for Vector Search index sync)
+4. MLflow Registry URI supports UC in your workspace (`databricks-uc`).
+
+## Run order (important)
+
+Run these in order:
+1. `notebooks/final_pipeline/01_sdp_data_prep.py`
+2. `notebooks/final_pipeline/02_pycaret_experimentation.ipynb`
+3. `notebooks/final_pipeline/03_pycaret_production.ipynb`
+4. `notebooks/final_pipeline/04_intelligence_view.py`
+5. `notebooks/final_pipeline/05_oncogrid_agent.py`
+
+Why order matters:
+- Notebook 04 creates `oncogrid_query_view`.
+- Notebook 05 depends on that view to build the agent tools.
+
+## What notebook 05 currently does
+
+Current 05 behavior:
+1. Creates/updates UC function `query_intelligence_view` for cohort + forecast data retrieval.
+2. Creates Delta table `cdc_policy_chunks` if missing.
+3. Seeds starter CDC policy rows if `cdc_policy_chunks` is empty.
+4. Creates/updates UC function `query_cdc_policy_chunks` as SQL fallback policy retrieval.
+5. Creates/updates Databricks Vector Search endpoint and Delta Sync index over `cdc_policy_chunks`.
+6. Builds a LangGraph/LangChain ResponsesAgent with **three tools**:
+   - data tool (`query_intelligence_view`)
+   - vector policy tool (`policy_vector_search`)
+   - SQL fallback policy tool (`query_cdc_policy_chunks`)
+7. Runs a smoke-test prompt in notebook.
+8. Registers the agent model to UC:
+   - `defibrillating_databricks.cancer_models.oncogrid_agent`
+
+In short:
+- You now have a dual-evidence agent that combines quantitative cancer burden signals with policy guidance.
+
+## What is still starter-level vs production-ready
+
+Already done:
+1. Agent orchestration with LangGraph + Databricks tools.
+2. Governed UC functions for retrieval.
+3. Databricks Vector Search semantic retrieval over policy chunks.
+4. UC model registration.
+
+Starter-only right now:
+1. Policy corpus is a small seeded table, not a full CDC policy library.
+2. Vector index quality depends on richer chunking/metadata than the current starter seed.
+3. No formal offline eval suite for answer quality yet.
+
+## Next upgrades (recommended sequence)
+
+1. Replace seeded policy rows with real policy corpus
+- Ingest CDC/state policy docs into `cdc_policy_chunks` with better chunking and metadata.
+- Keep fields like `policy_id`, `title`, `url`, `updated_at`, `cancer_site_scope`, `state_scope`.
+
+2. Expand and harden vector retrieval
+- Ingest larger CDC/state policy corpus.
+- Improve chunking + metadata filters (state/site/date/program type).
+- Tune retrieval quality and fallback behavior.
+
+3. Add stronger citation behavior in prompt
+- Require explicit policy IDs and URLs per recommendation line item.
+- Force "insufficient evidence" behavior when policy retrieval is empty.
+
+4. Add eval + regression tests
+- Build a set of expected planning questions.
+- Score groundedness, citation correctness, and actionability over model/prompt changes.
+
+5. Deploy serving endpoint
+- Deploy the UC registered model for application/API use:
+  - `from databricks import agents`
+  - `agents.deploy("defibrillating_databricks.cancer_models.oncogrid_agent", version="1")`
+
+## Fast troubleshooting
+
+If notebook 05 fails:
+1. If `oncogrid_query_view` missing, rerun notebook 04.
+2. If UC create fails, check schema/catalog permissions.
+3. If model registration fails, verify `mlflow.set_registry_uri("databricks-uc")` support and permissions.
+4. If endpoint resource fails, confirm access to `databricks-meta-llama-3-3-70b-instruct`.
+5. If tool call fails, confirm both UC functions exist and are executable by your principal.
+
+## Local development note
+
+You can edit notebook `.py` files locally in VS Code, commit them, and push.
+You should execute them in Databricks notebooks, not local Python.
