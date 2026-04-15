@@ -84,12 +84,22 @@ class OverviewRow(BaseModel):
     machines_needed: int | None
 
 
+class TopRiskCohort(BaseModel):
+    cancer_site: str
+    race: str
+    gender: str
+    oncogrid_priority: str
+    high_risk_probability: float | None
+    mortality_to_incidence_ratio: float | None
+
+
 class OverviewResponse(BaseModel):
     state: str
     cancer_sites: list[OverviewRow]
     total_projected_patients: int
     total_machines_needed: int
     high_priority_count: int
+    top_risk_cohorts: list[TopRiskCohort]
 
 
 # ---------------------------------------------------------------------------
@@ -124,10 +134,15 @@ class CohortRow(BaseModel):
     cancer_site: str
     race: str
     gender: str
+    is_high_risk_gap: bool | None
     predicted_high_risk: bool | None
     high_risk_probability: float | None
     avg_forecasted_incidence_rate: float | None
+    forecast_growth_category: str | None
     oncogrid_priority: str
+    incidence_rate: float | None
+    mortality_rate: float | None
+    mortality_to_incidence_ratio: float | None
 
 
 class CohortsResponse(BaseModel):

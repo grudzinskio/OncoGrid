@@ -30,3 +30,9 @@ a.maplibregl-ctrl-logo,
 .maplibregl-ctrl-attrib {
   display: none !important;
 }
+
+/* Cohorts table grid (fixed columns for clinical readability) */
+.cohortTableGrid {
+  display: grid;
+  grid-template-columns: 1.2fr 0.9fr 1fr 1.1fr 0.8fr 1.5fr;
+}

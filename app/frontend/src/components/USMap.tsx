@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useMemo, useState, useCallback } from 'react'
 import MapGL from 'react-map-gl/maplibre'
 import { DeckGL } from '@deck.gl/react'
 import { GeoJsonLayer } from '@deck.gl/layers'
@@ -7,7 +7,9 @@ import * as topojson from 'topojson-client'
 import type { GeometryObject, Topology } from 'topojson-specification'
 import type { Feature, FeatureCollection, Polygon, MultiPolygon } from 'geojson'
 
-import { MAP_STYLE, MAP_STYLE_LIGHT } from '../theme'
+import { MAP_STYLE, MAP_STYLE_LIGHT, PRIORITY_COLORS, type Priority } from '../theme'
+import Button from './shared/Button'
+import { cn } from '../utils/cn'
 import { fetchAllStatesOverview, type StateSummary } from '../api/overview'
 
 /** Returns the bounding-box centroid [lon, lat] of any GeoJSON polygon feature. */
@@ -85,13 +87,17 @@ interface USMapProps {
 
 const INITIAL_VIEW = { longitude: -98.5, latitude: 39.5, zoom: 3.5, pitch: 0, bearing: 0 }
 
+type MapMetric = 'highPriority' | 'machines' | 'worstPriority'
+
 export default function USMap({ selectedState, onStateClick, theme }: USMapProps) {
   const isDark = theme === 'dark'
   const [geoData, setGeoData] = useState<FeatureCollection | null>(null)
   const [stateSummaries, setStateSummaries] = useState<globalThis.Map<string, StateSummary>>(new globalThis.Map())
   const [hpRange, setHpRange] = useState<[number, number]>([0, 1])
+  const [machinesRange, setMachinesRange] = useState<[number, number]>([0, 1])
   const [tooltip, setTooltip] = useState<TooltipState | null>(null)
   const [viewState, setViewState] = useState(INITIAL_VIEW)
+  const [metric, setMetric] = useState<MapMetric>('highPriority')
 
   useEffect(() => {
     Promise.all([
@@ -114,14 +120,41 @@ export default function USMap({ selectedState, onStateClick, theme }: USMapProps
       if (counts.length > 0) {
         setHpRange([Math.min(...counts), Math.max(...counts)])
       }
+
+      const machines = overview.states.map(s => s.total_machines_needed).filter(m => m > 0)
+      if (machines.length > 0) {
+        setMachinesRange([Math.min(...machines), Math.max(...machines)])
+      }
     }).catch(console.error)
   }, [])
 
-  const normalize = useCallback((count: number) => {
-    const [lo, hi] = hpRange
-    if (hi === lo) return count > 0 ? 1 : 0
-    return (count - lo) / (hi - lo)
-  }, [hpRange])
+  const normalize = useCallback((value: number, range: [number, number]) => {
+    const [lo, hi] = range
+    if (hi === lo) return value > 0 ? 1 : 0
+    return (value - lo) / (hi - lo)
+  }, [])
+
+  function machinesColor(t: number, opacity = 0.75): [number, number, number, number] {
+    const clamped = Math.max(0, Math.min(1, t))
+    const a = Math.round(opacity * 255)
+    // sky-500 → violet-600
+    const r = Math.round(14 + (124 - 14) * clamped)
+    const g = Math.round(165 + (58 - 165) * clamped)
+    const b = Math.round(233 + (237 - 233) * clamped)
+    return [r, g, b, a]
+  }
+
+  const legend = useMemo(() => {
+    if (metric === 'highPriority') {
+      const [lo, hi] = hpRange
+      return { title: 'High-risk cohorts · GBC model', lo, hi }
+    }
+    if (metric === 'machines') {
+      const [lo, hi] = machinesRange
+      return { title: 'Machines needed · Resource load', lo, hi }
+    }
+    return { title: 'Worst priority · OncoGrid', lo: 0, hi: 0 }
+  }, [metric, hpRange, machinesRange])
 
   const handleHover = useCallback((info: PickingInfo) => {
     if (info.object && info.coordinate) {
@@ -181,7 +214,17 @@ export default function USMap({ selectedState, onStateClick, theme }: USMapProps
                 : [148, 163, 184, noDataOpacity] // slate-400
             }
 
-            return hpColor(normalize(summary.high_priority_count), opacity)
+            if (metric === 'machines') {
+              return machinesColor(normalize(summary.total_machines_needed, machinesRange), opacity)
+            }
+            if (metric === 'worstPriority') {
+              const hex = PRIORITY_COLORS[summary.worst_priority as Priority] ?? '#334155'
+              const r = parseInt(hex.slice(1, 3), 16)
+              const g = parseInt(hex.slice(3, 5), 16)
+              const b = parseInt(hex.slice(5, 7), 16)
+              return [r, g, b, Math.round(opacity * 255)]
+            }
+            return hpColor(normalize(summary.high_priority_count, hpRange), opacity)
           },
           getLineColor: (f: Feature) => {
             const stateName: string = (f as Feature).properties?.stateName ?? ''
@@ -192,7 +235,7 @@ export default function USMap({ selectedState, onStateClick, theme }: USMapProps
             return stateName === selectedState ? 2 : 1
           },
           updateTriggers: {
-            getFillColor: [stateSummaries, selectedState, tooltip?.stateName, hpRange, isDark],
+            getFillColor: [stateSummaries, selectedState, tooltip?.stateName, hpRange, machinesRange, isDark, metric],
             getLineColor: [selectedState],
             getLineWidth: [selectedState],
           },
@@ -202,7 +245,7 @@ export default function USMap({ selectedState, onStateClick, theme }: USMapProps
       ]
     : []
 
-  const [lo, hi] = hpRange
+  const [lo, hi] = metric === 'machines' ? machinesRange : hpRange
 
   return (
     <div className="w-full h-full relative">
@@ -266,15 +309,21 @@ export default function USMap({ selectedState, onStateClick, theme }: USMapProps
             <div className="flex flex-col gap-1.5">
               <div className={`flex justify-between items-center gap-6 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                 <span>High-risk cohorts</span>
-                <span className="font-mono font-bold text-red-400">{tooltip.highPriority}</span>
+                <span className={cn('font-mono font-bold', metric === 'highPriority' ? 'text-red-400' : (isDark ? 'text-white' : 'text-slate-900'))}>
+                  {tooltip.highPriority}
+                </span>
               </div>
               <div className={`flex justify-between items-center gap-6 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                 <span>Machines needed</span>
-                <span className={`font-mono font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>{tooltip.machines.toLocaleString()}</span>
+                <span className={cn('font-mono font-semibold', metric === 'machines' ? (isDark ? 'text-sky-300' : 'text-sky-700') : (isDark ? 'text-white' : 'text-slate-900'))}>
+                  {tooltip.machines.toLocaleString()}
+                </span>
               </div>
               <div className={`flex justify-between items-center gap-6 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                 <span>Worst priority</span>
-                <span className={`font-mono text-[10px] ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>{tooltip.worstPriority.replaceAll('_', ' ')}</span>
+                <span className={cn('font-mono text-[10px]', metric === 'worstPriority' ? (isDark ? 'text-white' : 'text-slate-900') : (isDark ? 'text-slate-200' : 'text-slate-700'))}>
+                  {tooltip.worstPriority.replace(/_/g, ' ')}
+                </span>
               </div>
             </div>
           )}
@@ -286,22 +335,55 @@ export default function USMap({ selectedState, onStateClick, theme }: USMapProps
         <div className={`absolute bottom-6 left-4 z-10 p-3 min-w-52 rounded-lg shadow-lg border ${
           isDark ? 'bg-slate-900/95 border-slate-700/70' : 'bg-white/97 border-slate-200 shadow-slate-300/40'
         }`}>
-          <div className={`text-[10px] font-bold uppercase tracking-widest mb-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-            High-Risk Cohorts · GBC Model
+          <div className="flex items-start justify-between gap-2">
+            <div className={`text-[10px] font-bold uppercase tracking-widest ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+              {legend.title}
+            </div>
           </div>
-          <div
-            className="h-2.5 w-full mb-1.5 rounded-full"
-            style={{ background: 'linear-gradient(to right, #16a34a, #ca8a04, #dc2626)' }}
-          />
-          <div className={`flex justify-between text-[10px] font-mono ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-            <span>{lo}</span>
-            <span>{Math.round((lo + hi) / 2)}</span>
-            <span>{hi}</span>
+
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button theme={theme} size="sm" variant={metric === 'highPriority' ? 'primary' : 'secondary'} onClick={() => setMetric('highPriority')}>
+              Risk
+            </Button>
+            <Button theme={theme} size="sm" variant={metric === 'machines' ? 'primary' : 'secondary'} onClick={() => setMetric('machines')}>
+              Machines
+            </Button>
+            <Button theme={theme} size="sm" variant={metric === 'worstPriority' ? 'primary' : 'secondary'} onClick={() => setMetric('worstPriority')}>
+              Priority
+            </Button>
           </div>
-          <div className={`flex justify-between text-[10px] mt-0.5 ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
-            <span>lower risk</span>
-            <span>higher risk</span>
-          </div>
+
+          {metric !== 'worstPriority' ? (
+            <>
+              <div
+                className="h-2.5 w-full mt-3 mb-1.5 rounded-full"
+                style={{
+                  background:
+                    metric === 'machines'
+                      ? 'linear-gradient(to right, #0ea5e9, #7c3aed)'
+                      : 'linear-gradient(to right, #16a34a, #ca8a04, #dc2626)',
+                }}
+              />
+              <div className={`flex justify-between text-[10px] font-mono ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                <span>{lo}</span>
+                <span>{Math.round((lo + hi) / 2)}</span>
+                <span>{hi}</span>
+              </div>
+              <div className={`flex justify-between text-[10px] mt-0.5 ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
+                <span>lower</span>
+                <span>higher</span>
+              </div>
+            </>
+          ) : (
+            <div className="mt-3 grid grid-cols-2 gap-2 text-[10px]">
+              {(['HIGH_PRIORITY', 'DEMOGRAPHIC_GAP', 'VOLUME_ONLY', 'STANDARD'] as const).map(p => (
+                <div key={p} className={cn('flex items-center gap-2', isDark ? 'text-slate-300' : 'text-slate-700')}>
+                  <span className="w-3 h-3 rounded-sm" style={{ backgroundColor: PRIORITY_COLORS[p] }} />
+                  <span className="font-mono">{p.replace(/_/g, ' ')}</span>
+                </div>
+              ))}
+            </div>
+          )}
           <div className={`mt-2.5 pt-2 border-t flex items-center gap-2 text-[10px] ${
             isDark ? 'border-slate-700 text-slate-400' : 'border-slate-200 text-slate-500'
           }`}>

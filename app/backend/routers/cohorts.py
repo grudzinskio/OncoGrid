@@ -13,18 +13,30 @@ router = APIRouter(prefix="/api", tags=["cohorts"])
 
 _COHORTS_SQL = """
 SELECT
-    state,
-    cancer_site,
-    race,
-    gender,
-    predicted_high_risk,
-    high_risk_probability,
-    avg_forecasted_incidence_rate,
-    oncogrid_priority
-FROM defibrillating_databricks.cancer_data.oncogrid_query_view
-WHERE state = '{state}'
-  AND cancer_site = '{cancer_site}'
-ORDER BY high_risk_probability DESC
+    oqv.state,
+    oqv.cancer_site,
+    oqv.race,
+    oqv.gender,
+    oqv.is_high_risk_gap,
+    oqv.predicted_high_risk,
+    oqv.high_risk_probability,
+    oqv.avg_forecasted_incidence_rate,
+    oqv.forecast_growth_category,
+    oqv.oncogrid_priority,
+    drs.incidence_rate,
+    drs.mortality_rate,
+    drs.mortality_to_incidence_ratio
+FROM defibrillating_databricks.cancer_data.oncogrid_query_view oqv
+LEFT JOIN defibrillating_databricks.cancer_data.demographic_risk_profiles_raw drs
+    ON oqv.state = drs.state
+   AND oqv.cancer_site = drs.cancer_site
+   AND oqv.race = drs.race
+   AND oqv.gender = drs.gender
+WHERE oqv.state = '{state}'
+  AND oqv.cancer_site = '{cancer_site}'
+  AND oqv.race != 'All Races'
+  AND oqv.gender != 'Male and Female'
+ORDER BY oqv.high_risk_probability DESC NULLS LAST
 """
 
 
@@ -75,10 +87,15 @@ async def get_cohorts(
                     cancer_site=str(r["cancer_site"]),
                     race=str(r["race"]),
                     gender=str(r["gender"]),
+                    is_high_risk_gap=_safe_bool(r.get("is_high_risk_gap")),
                     predicted_high_risk=_safe_bool(r.get("predicted_high_risk")),
                     high_risk_probability=_safe_float(r.get("high_risk_probability")),
                     avg_forecasted_incidence_rate=_safe_float(r.get("avg_forecasted_incidence_rate")),
+                    forecast_growth_category=str(r.get("forecast_growth_category")) if r.get("forecast_growth_category") is not None else None,
                     oncogrid_priority=str(r["oncogrid_priority"]),
+                    incidence_rate=_safe_float(r.get("incidence_rate")),
+                    mortality_rate=_safe_float(r.get("mortality_rate")),
+                    mortality_to_incidence_ratio=_safe_float(r.get("mortality_to_incidence_ratio")),
                 )
             )
 

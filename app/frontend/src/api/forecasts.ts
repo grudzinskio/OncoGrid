@@ -38,3 +38,18 @@ export async function fetchForecastSeries(
   if (!res.ok) throw new Error(`No forecast found for these parameters: ${res.status}`)
   return res.json() as Promise<ForecastSeries>
 }
+
+export async function fetchForecastCompare(
+  states: string[],
+  cancerSite: string,
+  gender: string,
+): Promise<ForecastSeries[]> {
+  const params = new URLSearchParams({
+    states: states.join(','),
+    cancer_site: cancerSite,
+    gender,
+  })
+  const res = await fetch(`/forecasting/compare?${params}`)
+  if (!res.ok) throw new Error(`Forecast compare failed: ${res.status}`)
+  return res.json() as Promise<ForecastSeries[]>
+}

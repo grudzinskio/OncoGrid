@@ -3,6 +3,7 @@ import Layout from './components/Layout'
 import USMap from './components/USMap'
 import StatePanel from './components/StatePanel'
 import CohortDrillDown from './components/CohortDrillDown'
+import CohortsLanding from './components/CohortsLanding'
 import ResourcePlanner from './components/ResourcePlanner'
 import ForecastView from './components/ForecastView'
 import { type NavView } from './components/LeftNav'
@@ -45,6 +46,13 @@ export default function App() {
   }, [])
 
   const handleCancerSiteClick = useCallback((site: string) => {
+    setSelectedCancerSite(site)
+    setActiveView('cohorts')
+    setRightPanelOpen(false)
+  }, [])
+
+  const handleOpenCohorts = useCallback((state: string, site: string) => {
+    setSelectedState(state)
     setSelectedCancerSite(site)
     setActiveView('cohorts')
     setRightPanelOpen(false)
@@ -126,9 +134,10 @@ export default function App() {
         </div>
       )}
       {activeView === 'cohorts' && (!selectedState || !selectedCancerSite) && (
-        <div className={`absolute inset-0 flex items-center justify-center text-sm ${theme === 'dark' ? 'text-slate-500' : 'text-slate-600'}`}>
-          Select a state and cancer site from the map to drill down.
-        </div>
+        <CohortsLanding
+          theme={theme}
+          onOpen={handleOpenCohorts}
+        />
       )}
 
       {/* Resource Planner */}

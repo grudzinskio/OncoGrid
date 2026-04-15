@@ -13,7 +13,7 @@ interface PriorityBadgeProps {
 
 export default function PriorityBadge({ priority }: PriorityBadgeProps) {
   const color = PRIORITY_COLORS[priority as Priority] ?? PRIORITY_COLORS.STANDARD
-  const label = LABELS[priority as Priority] ?? priority.replaceAll('_', ' ')
+  const label = LABELS[priority as Priority] ?? priority.replace(/_/g, ' ')
 
   return (
     <span

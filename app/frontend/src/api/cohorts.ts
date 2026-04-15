@@ -3,10 +3,15 @@ export interface CohortRow {
   cancer_site: string
   race: string
   gender: string
+  is_high_risk_gap: boolean | null
   predicted_high_risk: boolean | null
   high_risk_probability: number | null
   avg_forecasted_incidence_rate: number | null
+  forecast_growth_category: string | null
   oncogrid_priority: string
+  incidence_rate: number | null
+  mortality_rate: number | null
+  mortality_to_incidence_ratio: number | null
 }
 
 export interface CohortsResponse {

@@ -7,12 +7,22 @@ export interface OverviewRow {
   machines_needed: number | null
 }
 
+export interface TopRiskCohort {
+  cancer_site: string
+  race: string
+  gender: string
+  oncogrid_priority: string
+  high_risk_probability: number | null
+  mortality_to_incidence_ratio: number | null
+}
+
 export interface OverviewResponse {
   state: string
   cancer_sites: OverviewRow[]
   total_projected_patients: number
   total_machines_needed: number
   high_priority_count: number
+  top_risk_cohorts: TopRiskCohort[]
 }
 
 export interface StateSummary {

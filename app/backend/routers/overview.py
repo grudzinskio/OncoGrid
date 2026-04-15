@@ -8,6 +8,7 @@ from app.backend.models.schemas import (
     OverviewRow,
     PRIORITY_ORDER,
     StateSummary,
+    TopRiskCohort,
 )
 from app.backend.services.clients.databricks_client import databricks_client
 
@@ -50,6 +51,27 @@ WHERE state = '{state}'
   AND predicted_high_risk = 1
   AND race  != 'All Races'
   AND gender != 'Male and Female'
+"""
+
+_TOP_RISK_COHORTS_SQL = """
+SELECT
+    oqv.cancer_site,
+    oqv.race,
+    oqv.gender,
+    oqv.oncogrid_priority,
+    oqv.high_risk_probability,
+    drs.mortality_to_incidence_ratio
+FROM defibrillating_databricks.cancer_data.oncogrid_query_view oqv
+LEFT JOIN defibrillating_databricks.cancer_data.demographic_risk_profiles_raw drs
+    ON oqv.state = drs.state
+   AND oqv.cancer_site = drs.cancer_site
+   AND oqv.race = drs.race
+   AND oqv.gender = drs.gender
+WHERE oqv.state = '{state}'
+  AND oqv.race  != 'All Races'
+  AND oqv.gender != 'Male and Female'
+ORDER BY oqv.high_risk_probability DESC NULLS LAST
+LIMIT 3
 """
 
 # All states — aggregate rows only (for map coloring + tooltip KPIs).
@@ -130,6 +152,21 @@ async def _single_state_overview(state: str) -> OverviewResponse:
     hp_df = databricks_client.query(_HIGH_PRIORITY_COUNT_SQL.format(state=clean))
     high_priority = int(hp_df.iloc[0]["hp_count"]) if not hp_df.empty else 0
 
+    top_df = databricks_client.query(_TOP_RISK_COHORTS_SQL.format(state=clean))
+    top_risk: list[TopRiskCohort] = []
+    if not top_df.empty:
+        for _, r in top_df.iterrows():
+            top_risk.append(
+                TopRiskCohort(
+                    cancer_site=str(r.get("cancer_site")),
+                    race=str(r.get("race")),
+                    gender=str(r.get("gender")),
+                    oncogrid_priority=str(r.get("oncogrid_priority")),
+                    high_risk_probability=_safe_float(r.get("high_risk_probability")),
+                    mortality_to_incidence_ratio=_safe_float(r.get("mortality_to_incidence_ratio")),
+                )
+            )
+
     rows: list[OverviewRow] = []
     for _, r in df.iterrows():
         rows.append(
@@ -152,6 +189,7 @@ async def _single_state_overview(state: str) -> OverviewResponse:
         total_projected_patients=total_patients,
         total_machines_needed=total_machines,
         high_priority_count=high_priority,
+        top_risk_cohorts=top_risk,
     )
 
 

@@ -1,18 +1,47 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import {
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  ReferenceLine,
-  Area,
-  ComposedChart,
+  Line, XAxis, YAxis, Tooltip, ResponsiveContainer,
+  ReferenceLine, Area, ComposedChart, Legend,
 } from 'recharts'
-import { fetchForecastFilters, fetchForecastSeries, type ForecastFilters, type ForecastSeries } from '../api/forecasts'
+import {
+  fetchForecastFilters, fetchForecastSeries, fetchForecastCompare,
+  type ForecastFilters, type ForecastSeries,
+} from '../api/forecasts'
+import Card from './shared/Card'
+import SectionHeader from './shared/SectionHeader'
+import { cn } from '../utils/cn'
 
 interface ForecastViewProps {
   theme: 'dark' | 'light'
+}
+
+const COMPARE_COLORS = ['#3b82f6', '#f97316', '#a855f7', '#22c55e', '#ec4899']
+
+const TREND_PALETTE = {
+  Increasing: { label: '↑ Increasing', color: '#ef4444' },
+  Stable:     { label: '→ Stable',     color: '#eab308' },
+  Decreasing: { label: '↓ Decreasing', color: '#22c55e' },
+}
+
+function trendDirection(series: ForecastSeries): 'Increasing' | 'Stable' | 'Decreasing' {
+  const hist = series.data_points.filter(p => !p.is_forecast)
+  const fore = series.data_points.filter(p => p.is_forecast)
+  if (!hist.length || !fore.length) return 'Stable'
+  const lastHist = hist[hist.length - 1].age_adjusted_rate
+  const lastFore = fore[fore.length - 1].age_adjusted_rate
+  const pct = ((lastFore - lastHist) / lastHist) * 100
+  if (pct > 3)  return 'Increasing'
+  if (pct < -3) return 'Decreasing'
+  return 'Stable'
+}
+
+function pctChange(series: ForecastSeries): number | null {
+  const hist = series.data_points.filter(p => !p.is_forecast)
+  const fore = series.data_points.filter(p => p.is_forecast)
+  if (!hist.length || !fore.length) return null
+  const last = hist[hist.length - 1].age_adjusted_rate
+  const end  = fore[fore.length - 1].age_adjusted_rate
+  return ((end - last) / last) * 100
 }
 
 export default function ForecastView({ theme }: ForecastViewProps) {
@@ -25,6 +54,12 @@ export default function ForecastView({ theme }: ForecastViewProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // Compare mode
+  const [compareMode, setCompareMode] = useState(false)
+  const [compareStates, setCompareStates] = useState<string[]>([])
+  const [compareSeries, setCompareSeries] = useState<ForecastSeries[]>([])
+  const [compareLoading, setCompareLoading] = useState(false)
+
   useEffect(() => {
     fetchForecastFilters().then(f => {
       setFilters(f)
@@ -34,15 +69,26 @@ export default function ForecastView({ theme }: ForecastViewProps) {
     }).catch(console.error)
   }, [])
 
+  // Single-state fetch
   useEffect(() => {
-    if (!selectedState || !selectedSite || !selectedGender) return
+    if (!selectedState || !selectedSite || !selectedGender || compareMode) return
     setLoading(true)
     setError(null)
     fetchForecastSeries(selectedState, selectedSite, selectedGender)
       .then(setSeries)
       .catch(e => { setError(String(e)); setSeries(null) })
       .finally(() => setLoading(false))
-  }, [selectedState, selectedSite, selectedGender])
+  }, [selectedState, selectedSite, selectedGender, compareMode])
+
+  // Compare fetch
+  useEffect(() => {
+    if (!compareMode || compareStates.length < 2 || !selectedSite || !selectedGender) return
+    setCompareLoading(true)
+    fetchForecastCompare(compareStates, selectedSite, selectedGender)
+      .then(setCompareSeries)
+      .catch(console.error)
+      .finally(() => setCompareLoading(false))
+  }, [compareMode, compareStates, selectedSite, selectedGender])
 
   const lastHistoricalYear = series?.data_points
     .filter(p => !p.is_forecast)
@@ -52,168 +98,314 @@ export default function ForecastView({ theme }: ForecastViewProps) {
     year: p.year,
     historical: !p.is_forecast ? p.age_adjusted_rate : undefined,
     forecast: p.is_forecast ? p.age_adjusted_rate : undefined,
-    lower: p.rate_lower ?? undefined,
-    upper: p.rate_upper ?? undefined,
-    ci: p.is_forecast && p.rate_lower !== null && p.rate_upper !== null
-      ? [p.rate_lower, p.rate_upper]
-      : undefined,
+    upper: p.is_forecast && p.rate_upper != null ? p.rate_upper : undefined,
+    lower: p.is_forecast && p.rate_lower != null ? p.rate_lower : undefined,
   })) ?? []
 
+  // Compare chart: merge all series into year-keyed rows
+  const compareChartData = useMemo(() => {
+    if (!compareSeries.length) return []
+    const years = new Set<number>()
+    compareSeries.forEach(s => s.data_points.forEach(p => years.add(p.year)))
+    return [...years].sort().map(year => {
+      const row: Record<string, number | undefined> = { year }
+      compareSeries.forEach(s => {
+        const pt = s.data_points.find(p => p.year === year)
+        if (pt) row[s.state] = pt.age_adjusted_rate
+      })
+      return row
+    })
+  }, [compareSeries])
+
+  const trend = series ? trendDirection(series) : null
+  const change = series ? pctChange(series) : null
+  const currentRate = series?.data_points.filter(p => !p.is_forecast).at(-1)?.age_adjusted_rate ?? null
+  const forecastEnd = series?.data_points.filter(p => p.is_forecast).at(-1)?.age_adjusted_rate ?? null
+
+  const tooltipStyle = {
+    backgroundColor: isDark ? '#1e293b' : '#ffffff',
+    border: isDark ? '1px solid #334155' : '1px solid #cbd5e1',
+    borderRadius: 8,
+    fontSize: 11,
+  }
+
+  const selectCls = cn(
+    'text-sm px-2.5 py-1.5 rounded border outline-none transition-colors',
+    isDark
+      ? 'bg-slate-800 border-slate-600 text-white focus:border-slate-400'
+      : 'bg-white border-slate-300 text-slate-900 focus:border-slate-500',
+  )
+
   return (
-    <div className="flex flex-col h-full overflow-hidden p-4 gap-4">
-      {/* Selectors */}
-      <div className="flex flex-wrap items-center gap-4 shrink-0">
+    <div className={cn('flex flex-col h-full overflow-hidden', isDark ? 'bg-slate-950' : 'bg-slate-50')}>
+
+      {/* Header toolbar */}
+      <div className={cn('px-4 py-3 border-b shrink-0 flex flex-wrap items-center gap-3', isDark ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white')}>
+        <SectionHeader theme={theme} title="Forecast Explorer" className="mr-2" />
+
         {[
-          { label: 'State', value: selectedState, set: setSelectedState, options: filters?.states ?? [] },
           { label: 'Cancer Site', value: selectedSite, set: setSelectedSite, options: filters?.cancer_sites ?? [] },
           { label: 'Gender', value: selectedGender, set: setSelectedGender, options: filters?.genders ?? [] },
         ].map(({ label, value, set, options }) => (
           <div key={label} className="flex items-center gap-2">
-            <span className={`text-xs uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{label}</span>
-            <select
-              title={label}
-              className={`text-sm px-2 py-1 focus:outline-none ${
-                isDark
-                  ? 'bg-slate-800 border border-slate-600 text-white focus:border-slate-400'
-                  : 'bg-white border border-slate-300 text-slate-900 focus:border-slate-500'
-              }`}
-              value={value}
-              onChange={e => set(e.target.value)}
-            >
+            <span className={cn('text-xs uppercase tracking-wider', isDark ? 'text-slate-400' : 'text-slate-500')}>{label}</span>
+            <select title={label} className={selectCls} value={value} onChange={e => set(e.target.value)}>
               {options.map(o => <option key={o} value={o}>{o}</option>)}
             </select>
           </div>
         ))}
+
+        {/* Compare mode toggle */}
+        <button
+          onClick={() => { setCompareMode(m => !m); setCompareSeries([]) }}
+          className={cn(
+            'ml-auto text-xs px-3 py-1.5 rounded border transition-colors',
+            compareMode
+              ? (isDark ? 'border-blue-500 bg-blue-600 text-white' : 'border-blue-500 bg-blue-600 text-white')
+              : (isDark ? 'border-slate-600 text-slate-300 hover:border-slate-400 hover:bg-slate-800' : 'border-slate-300 text-slate-700 hover:border-slate-400 hover:bg-slate-100'),
+          )}
+        >
+          {compareMode ? '✕ Exit Compare' : '⊕ Compare States'}
+        </button>
       </div>
 
-      {/* Chart */}
-      <div className="flex-1 min-h-0">
-        {loading && (
-          <div className="flex items-center justify-center h-full text-slate-500 text-sm">
-            Loading forecast…
-          </div>
-        )}
-        {error && !loading && (
-          <div className="flex items-center justify-center h-full text-red-400 text-sm">{error}</div>
-        )}
-        {!loading && !error && series && (
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={chartData} margin={{ top: 8, right: 24, left: 0, bottom: 8 }}>
-              <XAxis
-                dataKey="year"
-                tick={{ fontSize: 11, fill: '#94a3b8' }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                tick={{ fontSize: 11, fill: '#94a3b8' }}
-                axisLine={false}
-                tickLine={false}
-                label={{ value: 'Rate per 100K', angle: -90, position: 'insideLeft', fill: '#64748b', fontSize: 10 }}
-              />
-              <Tooltip
-                  contentStyle={{
-                    backgroundColor: isDark ? '#1e293b' : '#ffffff',
-                    border: isDark ? '1px solid #334155' : '1px solid #cbd5e1',
-                    fontSize: 11,
+      <div className="flex-1 min-h-0 overflow-auto p-4 flex flex-col gap-4">
+
+        {/* Single-state mode: state selector + insight KPIs */}
+        {!compareMode && (
+          <>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <span className={cn('text-xs uppercase tracking-wider', isDark ? 'text-slate-400' : 'text-slate-500')}>State</span>
+              <select title="State" className={selectCls} value={selectedState} onChange={e => setSelectedState(e.target.value)}>
+                {(filters?.states ?? []).map(o => <option key={o} value={o}>{o}</option>)}
+              </select>
+
+              {/* Trend + cluster badges */}
+              {series && !loading && trend && (
+                <span
+                  className="text-xs font-bold px-2.5 py-1 rounded border"
+                  style={{
+                    color: TREND_PALETTE[trend].color,
+                    borderColor: TREND_PALETTE[trend].color + '60',
+                    backgroundColor: TREND_PALETTE[trend].color + '18',
                   }}
-                labelStyle={{ color: isDark ? '#fff' : '#0f172a' }}
-                formatter={(value: number, name: string) => {
-                  const labels: Record<string, string> = {
-                    historical: 'Historical',
-                    forecast: 'Forecast',
-                    lower: 'CI Lower',
-                    upper: 'CI Upper',
-                  }
-                  return [value?.toFixed(2), labels[name] ?? name]
-                }}
-              />
-              {lastHistoricalYear > 0 && (
-                <ReferenceLine
-                  x={lastHistoricalYear}
-                  stroke={isDark ? '#475569' : '#94a3b8'}
-                  strokeDasharray="4 2"
-                  label={{ value: 'Forecast →', fill: isDark ? '#64748b' : '#475569', fontSize: 10, position: 'insideTopRight' }}
-                />
+                >
+                  {TREND_PALETTE[trend].label}
+                </span>
               )}
-              {/* Confidence interval shaded area */}
-              <Area
-                type="monotone"
-                dataKey="upper"
-                stroke="none"
-                fill="#dc2626"
-                fillOpacity={0.12}
-                legendType="none"
-                name="upper"
-                connectNulls
-              />
-              <Area
-                type="monotone"
-                dataKey="lower"
-                stroke="none"
-                fill={isDark ? '#020617' : '#f8fafc'}
-                fillOpacity={1}
-                legendType="none"
-                name="lower"
-                connectNulls
-              />
-              {/* Historical: solid blue */}
-              <Line
-                type="monotone"
-                dataKey="historical"
-                stroke="#3b82f6"
-                strokeWidth={2}
-                dot={false}
-                name="historical"
-                connectNulls
-              />
-              {/* Forecast: dashed red */}
-              <Line
-                type="monotone"
-                dataKey="forecast"
-                stroke="#dc2626"
-                strokeWidth={2}
-                strokeDasharray="6 3"
-                dot={false}
-                name="forecast"
-                connectNulls
-              />
-            </ComposedChart>
-          </ResponsiveContainer>
-        )}
-      </div>
+              {series?.cluster_id != null && (
+                <span className={cn('text-xs px-2.5 py-1 rounded border font-mono', isDark ? 'border-slate-600 text-slate-300' : 'border-slate-300 text-slate-600')}>
+                  Cluster {series.cluster_id}
+                </span>
+              )}
+            </div>
 
-      {/* Model badge */}
-      {series && !loading && (
-        <div className={`flex items-center gap-4 shrink-0 border-t pt-3 ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
-          <div className="flex items-center gap-2 text-xs">
-            <span className={isDark ? 'text-slate-400' : 'text-slate-600'}>Model</span>
-            <span className={`border px-2 py-0.5 font-mono ${isDark ? 'border-slate-600 text-slate-200' : 'border-slate-300 text-slate-800'}`}>
-              {series.best_model}
-            </span>
+            {/* KPI insight cards */}
+            {series && !loading && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 shrink-0">
+                <Card theme={theme} className="p-3">
+                  <div className={cn('text-[10px] font-bold uppercase tracking-widest', isDark ? 'text-slate-400' : 'text-slate-500')}>Current Rate</div>
+                  <div className={cn('mt-1 text-2xl font-bold tabular-nums', isDark ? 'text-white' : 'text-slate-900')}>
+                    {currentRate != null ? currentRate.toFixed(1) : '—'}
+                  </div>
+                  <div className={cn('text-[11px] mt-1', isDark ? 'text-slate-400' : 'text-slate-500')}>per 100K (last historical year)</div>
+                </Card>
+                <Card theme={theme} className="p-3">
+                  <div className={cn('text-[10px] font-bold uppercase tracking-widest', isDark ? 'text-slate-400' : 'text-slate-500')}>Forecast End Rate</div>
+                  <div className={cn('mt-1 text-2xl font-bold tabular-nums', isDark ? 'text-white' : 'text-slate-900')}>
+                    {forecastEnd != null ? forecastEnd.toFixed(1) : '—'}
+                  </div>
+                  <div className={cn('text-[11px] mt-1', isDark ? 'text-slate-400' : 'text-slate-500')}>per 100K (5-year horizon)</div>
+                </Card>
+                <Card theme={theme} className={cn('p-3', change != null && Math.abs(change) > 3 ? (isDark ? 'border-red-800/60' : 'border-red-300') : '')}>
+                  <div className={cn('text-[10px] font-bold uppercase tracking-widest', isDark ? 'text-slate-400' : 'text-slate-500')}>Projected Change</div>
+                  <div className={cn('mt-1 text-2xl font-bold tabular-nums', change != null && change > 3 ? 'text-red-400' : change != null && change < -3 ? 'text-green-400' : (isDark ? 'text-white' : 'text-slate-900'))}>
+                    {change != null ? `${change > 0 ? '+' : ''}${change.toFixed(1)}%` : '—'}
+                  </div>
+                  <div className={cn('text-[11px] mt-1', isDark ? 'text-slate-400' : 'text-slate-500')}>over forecast horizon</div>
+                </Card>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* Compare mode: state multi-picker */}
+        {compareMode && (
+          <Card theme={theme} className="p-3 shrink-0">
+            <SectionHeader theme={theme} title="Select up to 5 states to compare" subtitle="All states will use the same cancer site and gender filter above." />
+            <div className="mt-3 flex flex-wrap gap-2">
+              {(filters?.states ?? []).map(s => {
+                const active = compareStates.includes(s)
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setCompareStates(prev =>
+                      active ? prev.filter(x => x !== s)
+                             : prev.length < 5 ? [...prev, s] : prev
+                    )}
+                    className={cn(
+                      'text-xs px-2.5 py-1 rounded border transition-colors',
+                      active
+                        ? 'bg-blue-600 border-blue-500 text-white'
+                        : (isDark ? 'border-slate-600 text-slate-300 hover:border-slate-400' : 'border-slate-300 text-slate-600 hover:border-slate-400'),
+                    )}
+                  >
+                    {s}
+                  </button>
+                )
+              })}
+            </div>
+            {compareStates.length > 0 && (
+              <div className={cn('mt-2 text-xs', isDark ? 'text-slate-400' : 'text-slate-500')}>
+                Selected: {compareStates.join(', ')}
+              </div>
+            )}
+          </Card>
+        )}
+
+        {/* Chart */}
+        <Card theme={theme} className="flex-1 min-h-0 p-3 flex flex-col">
+          <div className="flex-1 min-h-0" style={{ minHeight: 280 }}>
+            {(loading || compareLoading) && (
+              <div className="flex items-center justify-center h-full text-slate-500 text-sm">
+                Loading forecast…
+              </div>
+            )}
+            {error && !loading && (
+              <div className="flex items-center justify-center h-full text-red-400 text-sm">{error}</div>
+            )}
+
+            {/* Single-state chart */}
+            {!compareMode && !loading && !error && series && (
+              <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart data={chartData} margin={{ top: 8, right: 24, left: 0, bottom: 8 }}>
+                  <XAxis dataKey="year" tick={{ fontSize: 11, fill: isDark ? '#94a3b8' : '#475569' }} axisLine={false} tickLine={false} />
+                  <YAxis
+                    tick={{ fontSize: 11, fill: isDark ? '#94a3b8' : '#475569' }}
+                    axisLine={false} tickLine={false}
+                    label={{ value: 'Rate / 100K', angle: -90, position: 'insideLeft', fill: isDark ? '#64748b' : '#94a3b8', fontSize: 10 }}
+                  />
+                  <Tooltip
+                    contentStyle={tooltipStyle}
+                    labelStyle={{ color: isDark ? '#fff' : '#0f172a', fontWeight: 600 }}
+                    formatter={(value: number, name: string) => {
+                      const labels: Record<string, string> = {
+                        historical: 'Historical', forecast: 'Forecast',
+                        upper: '95% CI upper', lower: '95% CI lower',
+                      }
+                      return [value?.toFixed(2), labels[name] ?? name]
+                    }}
+                  />
+                  {lastHistoricalYear > 0 && (
+                    <ReferenceLine
+                      x={lastHistoricalYear}
+                      stroke={isDark ? '#475569' : '#94a3b8'}
+                      strokeDasharray="4 2"
+                      label={{ value: `${lastHistoricalYear} → Forecast`, fill: isDark ? '#64748b' : '#475569', fontSize: 9, position: 'insideTopRight' }}
+                    />
+                  )}
+                  <Area type="monotone" dataKey="upper" stroke="none" fill="#dc2626" fillOpacity={0.1} legendType="none" name="upper" connectNulls />
+                  <Area type="monotone" dataKey="lower" stroke="none" fill={isDark ? '#020617' : '#f8fafc'} fillOpacity={1} legendType="none" name="lower" connectNulls />
+                  <Line type="monotone" dataKey="historical" stroke="#3b82f6" strokeWidth={2.5} dot={false} name="historical" connectNulls />
+                  <Line type="monotone" dataKey="forecast" stroke="#dc2626" strokeWidth={2.5} strokeDasharray="6 3" dot={false} name="forecast" connectNulls />
+                </ComposedChart>
+              </ResponsiveContainer>
+            )}
+
+            {/* Compare chart */}
+            {compareMode && !compareLoading && compareSeries.length > 0 && (
+              <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart data={compareChartData} margin={{ top: 8, right: 24, left: 0, bottom: 8 }}>
+                  <XAxis dataKey="year" tick={{ fontSize: 11, fill: isDark ? '#94a3b8' : '#475569' }} axisLine={false} tickLine={false} />
+                  <YAxis
+                    tick={{ fontSize: 11, fill: isDark ? '#94a3b8' : '#475569' }}
+                    axisLine={false} tickLine={false}
+                    label={{ value: 'Rate / 100K', angle: -90, position: 'insideLeft', fill: isDark ? '#64748b' : '#94a3b8', fontSize: 10 }}
+                  />
+                  <Tooltip
+                    contentStyle={tooltipStyle}
+                    labelStyle={{ color: isDark ? '#fff' : '#0f172a', fontWeight: 600 }}
+                    formatter={(v: number, name: string) => [v.toFixed(2), name]}
+                  />
+                  <Legend
+                    wrapperStyle={{ fontSize: 11, color: isDark ? '#94a3b8' : '#475569' }}
+                  />
+                  {compareSeries.map((s, i) => (
+                    <Line
+                      key={s.state}
+                      type="monotone"
+                      dataKey={s.state}
+                      stroke={COMPARE_COLORS[i % COMPARE_COLORS.length]}
+                      strokeWidth={2}
+                      dot={false}
+                      connectNulls
+                    />
+                  ))}
+                </ComposedChart>
+              </ResponsiveContainer>
+            )}
+
+            {compareMode && compareStates.length < 2 && (
+              <div className="flex items-center justify-center h-full text-slate-500 text-sm">
+                Select at least 2 states above to compare forecasts.
+              </div>
+            )}
           </div>
-          <div className="flex items-center gap-2 text-xs">
-            <span className={isDark ? 'text-slate-400' : 'text-slate-600'}>MAE</span>
-            <span className={`border px-2 py-0.5 font-mono ${isDark ? 'border-slate-600 text-slate-200' : 'border-slate-300 text-slate-800'}`}>
-              {series.mae.toFixed(3)}
-            </span>
-          </div>
-          <div className="flex items-center gap-3 ml-auto">
-            <span className={`flex items-center gap-1 text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-              <span className="inline-block w-6 h-0.5 bg-blue-500" />
-              Historical
-            </span>
-            <span className={`flex items-center gap-1 text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-              <span className="inline-block w-6 border-t-2 border-dashed border-red-500" />
-              Forecast
-            </span>
-            <span className={`flex items-center gap-1 text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-              <span className="inline-block w-4 h-3 bg-red-600 opacity-20 border border-red-600" />
-              95% CI
-            </span>
-          </div>
-        </div>
-      )}
+
+          {/* Legend / model badge row */}
+          {!compareMode && series && !loading && (
+            <div className={cn('flex items-center gap-4 shrink-0 border-t pt-3 mt-3 flex-wrap', isDark ? 'border-slate-800' : 'border-slate-200')}>
+              <div className="flex items-center gap-2 text-xs">
+                <span className={isDark ? 'text-slate-400' : 'text-slate-600'}>Model</span>
+                <span className={cn('border px-2 py-0.5 font-mono rounded', isDark ? 'border-slate-600 text-slate-200' : 'border-slate-300 text-slate-800')}>
+                  {series.best_model}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-xs">
+                <span className={isDark ? 'text-slate-400' : 'text-slate-600'}>MAE</span>
+                <span className={cn('border px-2 py-0.5 font-mono rounded', isDark ? 'border-slate-600 text-slate-200' : 'border-slate-300 text-slate-800')}>
+                  {series.mae.toFixed(3)}
+                </span>
+              </div>
+              <div className="flex items-center gap-3 ml-auto">
+                <span className={cn('flex items-center gap-1 text-xs', isDark ? 'text-slate-400' : 'text-slate-600')}>
+                  <span className="inline-block w-6 h-0.5 bg-blue-500 rounded" /> Historical
+                </span>
+                <span className={cn('flex items-center gap-1 text-xs', isDark ? 'text-slate-400' : 'text-slate-600')}>
+                  <span className="inline-block w-6 border-t-2 border-dashed border-red-500" /> Forecast
+                </span>
+                <span className={cn('flex items-center gap-1 text-xs', isDark ? 'text-slate-400' : 'text-slate-600')}>
+                  <span className="inline-block w-4 h-3 bg-red-600 opacity-20 border border-red-600 rounded-sm" /> 95% CI
+                </span>
+              </div>
+            </div>
+          )}
+
+          {compareMode && compareSeries.length > 0 && !compareLoading && (
+            <div className={cn('mt-3 pt-3 border-t shrink-0 grid grid-cols-2 sm:grid-cols-3 gap-2', isDark ? 'border-slate-800' : 'border-slate-200')}>
+              {compareSeries.map((s, i) => {
+                const t = trendDirection(s)
+                const c = pctChange(s)
+                return (
+                  <div key={s.state} className={cn('rounded-lg border p-2', isDark ? 'border-slate-800 bg-slate-900/40' : 'border-slate-200 bg-white')}>
+                    <div className="flex items-center gap-2">
+                      <span className="w-3 h-3 rounded-full" style={{ backgroundColor: COMPARE_COLORS[i % COMPARE_COLORS.length] }} />
+                      <span className={cn('text-xs font-semibold', isDark ? 'text-white' : 'text-slate-900')}>{s.state}</span>
+                    </div>
+                    <div className={cn('text-[11px] mt-1 font-mono', TREND_PALETTE[t].color === '#ef4444' ? 'text-red-400' : TREND_PALETTE[t].color === '#22c55e' ? 'text-green-400' : (isDark ? 'text-yellow-400' : 'text-yellow-600'))}>
+                      {TREND_PALETTE[t].label} {c != null ? `(${c > 0 ? '+' : ''}${c.toFixed(1)}%)` : ''}
+                    </div>
+                    <div className={cn('text-[10px] mt-0.5', isDark ? 'text-slate-500' : 'text-slate-500')}>
+                      {s.best_model} · MAE {s.mae.toFixed(2)}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </Card>
+      </div>
     </div>
   )
 }
