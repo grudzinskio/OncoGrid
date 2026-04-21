@@ -124,7 +124,7 @@ export default function App() {
 
       {/* Cohort Drill-Down */}
       {activeView === 'cohorts' && selectedState && selectedCancerSite && (
-        <div className={`absolute inset-0 overflow-auto ${theme === 'dark' ? 'bg-slate-950' : 'bg-slate-100'}`}>
+        <div className={`absolute inset-0 overflow-auto panel-scroll ${theme === 'dark' ? 'bg-surface-1' : 'bg-slate-100'}`}>
           <CohortDrillDown
             state={selectedState}
             cancerSite={selectedCancerSite}
@@ -142,14 +142,14 @@ export default function App() {
 
       {/* Resource Planner */}
       {activeView === 'planner' && (
-        <div className={`absolute inset-0 overflow-auto ${theme === 'dark' ? 'bg-slate-950' : 'bg-slate-100'}`}>
+        <div className={`absolute inset-0 overflow-auto panel-scroll ${theme === 'dark' ? 'bg-surface-1' : 'bg-slate-100'}`}>
           <ResourcePlanner theme={theme} />
         </div>
       )}
 
       {/* Forecast */}
       {activeView === 'forecast' && (
-        <div className={`absolute inset-0 overflow-auto ${theme === 'dark' ? 'bg-slate-950' : 'bg-slate-100'}`}>
+        <div className={`absolute inset-0 overflow-auto panel-scroll ${theme === 'dark' ? 'bg-surface-1' : 'bg-slate-100'}`}>
           <ForecastView theme={theme} />
         </div>
       )}

@@ -1,14 +1,15 @@
 export const PRIORITY_COLORS = {
   HIGH_PRIORITY: '#dc2626',
-  DEMOGRAPHIC_GAP: '#ea580c',
-  VOLUME_ONLY: '#ca8a04',
-  STANDARD: '#334155',
+  DEMOGRAPHIC_GAP: '#f97316',
+  VOLUME_ONLY: '#eab308',
+  STANDARD: '#1e3a5f',
 } as const
 
 export type Priority = keyof typeof PRIORITY_COLORS
 
-export const NAV_BG = '#0f172a'
+export const NAV_BG = '#08101f'
 export const ACCENT = '#dc2626'
+export const DATA_ACCENT = '#0ea5e9'  // sky-500 — used for data/non-alert accents
 export const MAP_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
 export const MAP_STYLE_LIGHT = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json'
 

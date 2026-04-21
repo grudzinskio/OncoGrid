@@ -53,8 +53,8 @@ export default function LeftNav({ activeView, onNavigate, theme }: LeftNavProps)
   const isDark = theme === 'dark'
   return (
     <nav
-      className={`flex flex-col items-center py-4 gap-1 shrink-0 w-16 border-r ${
-        isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-slate-50'
+      className={`flex flex-col items-center py-3 gap-0.5 shrink-0 w-[4.5rem] border-r ${
+        isDark ? 'border-sky-900/40 bg-[#07101d]' : 'border-slate-200 bg-slate-50'
       }`}
     >
       {NAV_ITEMS.map(({ view, label, icon }) => {
@@ -64,22 +64,29 @@ export default function LeftNav({ activeView, onNavigate, theme }: LeftNavProps)
             key={view}
             onClick={() => onNavigate(view)}
             title={label}
-            className={`relative flex flex-col items-center justify-center w-full py-3 gap-1.5 transition-colors ${
+            className={`relative flex flex-col items-center justify-center w-[calc(100%-12px)] py-3 gap-1.5 rounded-xl transition-all ${
               isActive
-                ? (isDark ? 'text-white' : 'text-slate-900')
-                : (isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-600 hover:text-slate-900')
+                ? (isDark
+                    ? 'text-sky-100 bg-sky-950/60 shadow-sm ring-1 ring-sky-800/40'
+                    : 'text-sky-800 bg-sky-100/80 ring-1 ring-sky-200')
+                : (isDark
+                    ? 'text-slate-500 hover:text-slate-300 hover:bg-slate-800/30'
+                    : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50')
             }`}
           >
+            {/* Active accent bar */}
             {isActive && (
               <span
-                className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r"
+                className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r-full"
                 style={{ backgroundColor: ACCENT }}
               />
             )}
-            {icon}
+            <span className={`transition-colors ${isActive ? 'opacity-100' : 'opacity-70'}`}>
+              {icon}
+            </span>
             <span
-              className={`text-[11px] leading-tight tracking-tight text-center max-w-[4.25rem] ${
-                isActive ? 'font-semibold' : 'font-medium'
+              className={`text-[11px] leading-tight tracking-tight text-center font-medium ${
+                isActive ? 'font-semibold' : ''
               }`}
             >
               {label}

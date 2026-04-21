@@ -3,13 +3,12 @@ import { fetchCohorts, type CohortRow } from '../api/cohorts'
 import { cohortFlagExplanation, cohortFlagSummary } from '../utils/cohortFlagExplanation'
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip as ReTooltip,
-  ResponsiveContainer, Cell, ReferenceLine, Legend,
+  ResponsiveContainer, Cell, ReferenceLine, Legend, type LabelProps,
 } from 'recharts'
 import {
   flexRender, getCoreRowModel, getSortedRowModel,
   type ColumnDef, type SortingState, useReactTable,
 } from '@tanstack/react-table'
-import RiskPill from './shared/RiskPill'
 import PriorityBadge from './shared/PriorityBadge'
 import Card from './shared/Card'
 import SectionHeader from './shared/SectionHeader'
@@ -31,13 +30,28 @@ function MiBar({ value, max, isDark }: { value: number; max: number; isDark: boo
   const color = value > 0.5 ? '#ef4444' : value > 0.4 ? '#f97316' : value > 0.3 ? '#eab308' : '#22c55e'
   return (
     <div className="flex items-center gap-2 w-full">
-      <div className={cn('flex-1 rounded-full h-2 min-w-[3rem]', isDark ? 'bg-slate-700' : 'bg-slate-200')}>
+      <div className={cn('flex-1 rounded-full h-2 min-w-[3rem]', isDark ? 'bg-slate-700/60' : 'bg-slate-200')}>
         <div className="h-2 rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: color }} />
       </div>
       <span className={cn('text-[11px] font-mono w-10 text-right tabular-nums shrink-0', isDark ? 'text-slate-200' : 'text-slate-700')}>
         {value.toFixed(3)}
       </span>
     </div>
+  )
+}
+
+// Custom label for reference lines — always readable against any background
+function AvgRefLabel({ viewBox, value, isDark }: LabelProps & { value: string; isDark: boolean }) {
+  const vb = viewBox as { x?: number; y?: number; height?: number }
+  const x = (vb?.x ?? 0) + 5
+  const y = (vb?.y ?? 0) + (vb?.height ?? 0) / 2 - 10
+  return (
+    <g>
+      <rect x={x - 3} y={y - 11} width={String(value).length * 6.2 + 6} height={14} rx={3} fill="rgba(14,165,233,0.18)" />
+      <text x={x} y={y} fill={isDark ? '#7dd3fc' : '#0369a1'} fontSize={9} fontWeight={600} fontFamily="monospace">
+        {value}
+      </text>
+    </g>
   )
 }
 
@@ -189,7 +203,7 @@ export default function CohortDrillDown({ state, cancerSite, onBack, theme }: Co
       cell: info => {
         const v = info.row.original.incidence_rate
         return (
-          <span className={cn('text-xs font-mono tabular-nums', isDark ? 'text-blue-300' : 'text-blue-700')}>
+          <span className={cn('text-xs font-mono tabular-nums', isDark ? 'text-sky-300' : 'text-sky-700')}>
             {typeof v === 'number' ? `${v.toFixed(1)}/100K` : '—'}
           </span>
         )
@@ -263,52 +277,70 @@ export default function CohortDrillDown({ state, cancerSite, onBack, theme }: Co
     <div className={cn('min-h-full', isDark ? 'bg-slate-950' : 'bg-slate-50')}>
 
       {/* Sticky header */}
-      <div className={cn('px-4 py-3 border-b shrink-0 sticky top-0 z-20', isDark ? 'border-slate-700 bg-slate-900' : 'border-slate-200 bg-white')}>
-        <div className={cn('flex items-center gap-1 text-[11px] mb-2', isDark ? 'text-slate-500' : 'text-slate-400')}>
-          <button onClick={onBack} className={cn('transition-colors', isDark ? 'hover:text-slate-200' : 'hover:text-slate-700')}>
+      <div className={cn('px-5 py-3.5 border-b shrink-0 sticky top-0 z-20 overflow-hidden', isDark ? 'border-sky-900/40 bg-[#07101d]/95 backdrop-blur-sm' : 'border-slate-200 bg-white/95 backdrop-blur-sm')}>
+        {/* Top gradient accent */}
+        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-red-600/50 via-red-500/20 to-transparent" />
+        <div className={cn('flex items-center gap-1.5 text-[11px] mb-2.5', isDark ? 'text-slate-500' : 'text-slate-400')}>
+          <button onClick={onBack} className={cn('hover:underline transition-colors', isDark ? 'hover:text-slate-200' : 'hover:text-slate-700')}>
             All States
           </button>
-          <span>›</span>
-          <button onClick={onBack} className={cn('transition-colors', isDark ? 'hover:text-slate-200' : 'hover:text-slate-700')}>
+          <span className="opacity-50">›</span>
+          <button onClick={onBack} className={cn('font-medium hover:underline transition-colors', isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-700')}>
             {state}
           </button>
-          <span>›</span>
-          <span className={cn('truncate max-w-64', isDark ? 'text-slate-300' : 'text-slate-600')}>{cancerSite}</span>
+          <span className="opacity-50">›</span>
+          <span className={cn('truncate max-w-64 font-medium', isDark ? 'text-slate-300' : 'text-slate-600')}>{cancerSite}</span>
         </div>
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className={cn('font-bold text-base leading-tight', isDark ? 'text-white' : 'text-slate-900')}>{cancerSite}</h2>
-            <p className={cn('text-xs mt-0.5', isDark ? 'text-slate-400' : 'text-slate-500')}>
-              {state} · Demographic Risk Cohorts · Sorted by M/I Ratio
+            <h2 className={cn('font-bold text-lg leading-tight tracking-tight', isDark ? 'text-white' : 'text-slate-900')}>{cancerSite}</h2>
+            <p className={cn('text-xs mt-0.5 flex items-center gap-2', isDark ? 'text-slate-400' : 'text-slate-500')}>
+              <span>{state}</span>
+              <span className="opacity-40">·</span>
+              <span>Demographic Risk Cohorts</span>
+              <span className="opacity-40">·</span>
+              <span>Sorted by M/I Ratio</span>
             </p>
           </div>
           <button
             onClick={onBack}
             className={cn(
-              'shrink-0 flex items-center gap-1 text-xs px-2.5 py-1.5 rounded border transition-colors',
-              isDark ? 'border-slate-600 text-slate-300 hover:text-white hover:border-slate-400'
-                     : 'border-slate-300 text-slate-600 hover:text-slate-900 hover:border-slate-400',
+              'shrink-0 flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border transition-all',
+              isDark ? 'border-slate-700 text-slate-300 hover:text-white hover:border-slate-500 hover:bg-slate-800'
+                     : 'border-slate-300 text-slate-600 hover:text-slate-900 hover:border-slate-400 hover:bg-slate-50',
             )}
           >
-            ← Back
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-3.5 h-3.5">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+            </svg>
+            Back
           </button>
         </div>
       </div>
 
-      {/* HIGH PRIORITY alert */}
+      {/* HIGH PRIORITY alert — dramatic full-bleed banner */}
       {!loading && highPriority.length > 0 && (
-        <div className="bg-red-700 px-4 py-2.5 shrink-0 flex items-center gap-2">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-4 h-4 text-red-200 shrink-0">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-          </svg>
-          <p className="text-white text-xs font-semibold">
-            {highPriority.length} HIGH PRIORITY cohort{highPriority.length !== 1 ? 's' : ''}
-            {topByMi?.mortality_to_incidence_ratio != null && (
-              <> · Highest M/I: <span className="font-bold">{topByMi.race} · {topByMi.gender}</span>{' '}
-                (<span className="font-mono">{topByMi.mortality_to_incidence_ratio.toFixed(3)}</span>)
-              </>
-            )}
-          </p>
+        <div className="relative bg-gradient-to-r from-red-700 via-red-600 to-red-700/80 px-5 py-3.5 shrink-0 overflow-hidden">
+          {/* Subtle pattern overlay */}
+          <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(255,255,255,0.1) 10px, rgba(255,255,255,0.1) 11px)' }} />
+          <div className="relative flex items-center gap-3">
+            <div className="shrink-0 flex items-center justify-center w-8 h-8 rounded-lg bg-white/15 border border-white/20">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-4 h-4 text-white">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+              </svg>
+            </div>
+            <div>
+              <div className="text-white text-sm font-bold tracking-wide">
+                {highPriority.length} HIGH PRIORITY cohort{highPriority.length !== 1 ? 's' : ''} detected
+              </div>
+              {topByMi?.mortality_to_incidence_ratio != null && (
+                <div className="text-red-100 text-xs mt-0.5">
+                  Peak disparity: <span className="font-semibold text-white">{topByMi.race} · {topByMi.gender}</span>
+                  {' '}— M/I ratio <span className="font-mono font-bold text-white">{topByMi.mortality_to_incidence_ratio.toFixed(3)}</span>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
@@ -327,19 +359,30 @@ export default function CohortDrillDown({ state, cancerSite, onBack, theme }: Co
           </div>
 
           {/* KPI cards */}
-          <div className="px-4 pt-3 grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="px-4 pt-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
             {[
               { label: 'Total cohorts', value: cohorts.length.toLocaleString(), accent: false },
               { label: 'Model-flagged', value: summary.modelFlagged.toLocaleString(), accent: false },
               { label: 'Median M/I ratio', value: summary.medianMi != null ? summary.medianMi.toFixed(3) : '—', accent: summary.medianMi != null && summary.medianMi > 0.45 },
               { label: 'Peak M/I ratio', value: summary.maxMi != null ? summary.maxMi.toFixed(3) : '—', accent: true },
             ].map(({ label, value, accent }) => (
-              <Card key={label} theme={theme} className="p-3">
+              <div
+                key={label}
+                className={cn(
+                  'relative rounded-xl border p-4 flex flex-col gap-1.5 overflow-hidden',
+                  isDark ? 'border-sky-900/40 bg-[#08101f] shadow-sm shadow-black/30' : 'border-slate-200 bg-white shadow-sm',
+                )}
+              >
+                <div className={cn(
+                  'absolute left-0 top-0 bottom-0 w-[3px] rounded-l-xl',
+                  accent ? 'bg-red-500' : 'bg-blue-500/60',
+                )} />
                 <div className={cn('text-[10px] font-bold uppercase tracking-widest', isDark ? 'text-slate-400' : 'text-slate-500')}>{label}</div>
-                <div className={cn('mt-1 text-2xl font-bold tabular-nums leading-none', accent ? 'text-red-400' : (isDark ? 'text-white' : 'text-slate-900'))}>
+                <div className={cn('text-2xl font-bold tabular-nums leading-none tracking-tight', accent ? 'text-red-400' : (isDark ? 'text-white' : 'text-slate-900'))}>
                   {value}
                 </div>
-              </Card>
+                {accent && <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-red-500/5 to-transparent rounded-xl" />}
+              </div>
             ))}
           </div>
 
@@ -355,7 +398,7 @@ export default function CohortDrillDown({ state, cancerSite, onBack, theme }: Co
               />
               {racesMiData.length > 0 ? (
                 <div className="mt-3">
-                  <ResponsiveContainer width="100%" height={Math.max(180, racesMiData.length * 36)}>
+                  <ResponsiveContainer width="100%" height={Math.max(220, racesMiData.length * 40)}>
                     <BarChart data={racesMiData} layout="vertical" margin={{ left: 0, right: 56, top: 4, bottom: 4 }}>
                       <XAxis
                         type="number"
@@ -377,9 +420,10 @@ export default function CohortDrillDown({ state, cancerSite, onBack, theme }: Co
                       {avgMiAll != null && (
                         <ReferenceLine
                           x={avgMiAll}
-                          stroke={isDark ? '#64748b' : '#94a3b8'}
-                          strokeDasharray="4 2"
-                          label={{ value: `avg ${avgMiAll.toFixed(3)}`, fill: isDark ? '#94a3b8' : '#64748b', fontSize: 9, position: 'insideTopRight' }}
+                          stroke={isDark ? '#38bdf8' : '#0369a1'}
+                          strokeDasharray="5 3"
+                          strokeWidth={1.5}
+                          label={<AvgRefLabel value={`avg ${avgMiAll.toFixed(3)}`} isDark={isDark} />}
                         />
                       )}
                       <Bar dataKey="mi" radius={[0, 4, 4, 0]} maxBarSize={24}>
@@ -417,7 +461,7 @@ export default function CohortDrillDown({ state, cancerSite, onBack, theme }: Co
               />
               {incVsMortData.length > 0 ? (
                 <div className="mt-3">
-                  <ResponsiveContainer width="100%" height={Math.max(180, incVsMortData.length * 36)}>
+                  <ResponsiveContainer width="100%" height={Math.max(220, incVsMortData.length * 40)}>
                     <BarChart data={incVsMortData} layout="vertical" margin={{ left: 0, right: 56, top: 4, bottom: 4 }}>
                       <XAxis
                         type="number"
@@ -441,7 +485,7 @@ export default function CohortDrillDown({ state, cancerSite, onBack, theme }: Co
                         wrapperStyle={{ fontSize: 10, color: isDark ? '#94a3b8' : '#475569', paddingTop: 8 }}
                         formatter={(v: string) => v === 'incidence' ? 'Incidence / 100K' : 'Mortality / 100K'}
                       />
-                      <Bar dataKey="incidence" fill="#3b82f6" radius={[0, 0, 0, 0]} maxBarSize={12} barSize={12} />
+                      <Bar dataKey="incidence" fill="#0ea5e9" radius={[0, 0, 0, 0]} maxBarSize={12} barSize={12} />
                       <Bar dataKey="mortality" fill="#ef4444" radius={[0, 4, 4, 0]} maxBarSize={12} barSize={12} />
                     </BarChart>
                   </ResponsiveContainer>
@@ -568,10 +612,10 @@ export default function CohortDrillDown({ state, cancerSite, onBack, theme }: Co
 
       {/* Table */}
       {!loading && !error && (
-        <div className="px-4 pb-8 mt-3">
+        <div className="px-4 pb-10 mt-3">
           <Card theme={theme} className="overflow-hidden">
             {/* Header */}
-            <div className={cn('border-b', isDark ? 'border-slate-800 bg-slate-900/70' : 'border-slate-200 bg-slate-50')}>
+            <div className={cn('border-b', isDark ? 'border-slate-800 bg-slate-900/80' : 'border-slate-200 bg-slate-50')}>
               <div className="grid grid-cols-[1.6fr_0.7fr_1.8fr_1fr_1fr_1.1fr_0.9fr]">
                 {table.getHeaderGroups().map(hg =>
                   hg.headers.map(header => {
@@ -583,14 +627,14 @@ export default function CohortDrillDown({ state, cancerSite, onBack, theme }: Co
                         type="button"
                         onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
                         className={cn(
-                          'px-3 py-2.5 text-left text-[10px] font-bold uppercase tracking-widest select-none',
+                          'px-3 py-3 text-left text-[10px] font-bold uppercase tracking-widest select-none',
                           canSort ? 'cursor-pointer' : 'cursor-default',
-                          isDark ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900',
+                          isDark ? 'text-slate-400 hover:text-white' : 'text-slate-500 hover:text-slate-900',
                         )}
                       >
                         {flexRender(header.column.columnDef.header, header.getContext())}
                         {sortDir ? <span className="ml-1 opacity-70">{sortDir === 'desc' ? '↓' : '↑'}</span>
-                          : canSort ? <span className="ml-1 opacity-40">↕</span> : null}
+                          : canSort ? <span className="ml-1 opacity-30">↕</span> : null}
                       </button>
                     )
                   }),
@@ -601,9 +645,12 @@ export default function CohortDrillDown({ state, cancerSite, onBack, theme }: Co
             {/* Body */}
             <div className="grid grid-cols-[1.6fr_0.7fr_1.8fr_1fr_1fr_1.1fr_0.9fr]">
               {rows.length === 0 ? (
-                <div className={cn('col-span-7 flex flex-col items-center justify-center py-12 gap-2', isDark ? 'text-slate-500' : 'text-slate-500')}>
+                <div className={cn('col-span-7 flex flex-col items-center justify-center py-16 gap-2', isDark ? 'text-slate-500' : 'text-slate-500')}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} className="w-8 h-8 opacity-40">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
+                  </svg>
                   <p className="text-sm font-medium">No cohort data</p>
-                  <p className="text-xs opacity-70">Try adjusting filters.</p>
+                  <p className="text-xs opacity-60">Try adjusting filters.</p>
                 </div>
               ) : rows.map((row, i) => {
                 const isHighP = row.original.oncogrid_priority === 'HIGH_PRIORITY'
@@ -613,17 +660,17 @@ export default function CohortDrillDown({ state, cancerSite, onBack, theme }: Co
                     key={row.id}
                     type="button"
                     onClick={() => setDetailRow(row.original)}
-                    className="contents"
+                    className="contents group"
                   >
                     {row.getVisibleCells().map(cell => (
                       <div
                         key={cell.id}
                         className={cn(
-                          'px-3 py-2.5 border-b transition-colors',
-                          isDark ? 'border-slate-800 hover:bg-slate-900/60' : 'border-slate-100 hover:bg-blue-50/50',
-                          i % 2 === 1 ? (isDark ? 'bg-slate-950/40' : 'bg-slate-50/70') : '',
-                          isHighP  ? (isDark ? 'border-l-[3px] border-l-red-600'    : 'border-l-[3px] border-l-red-500')    : '',
-                          isDemoGap ? (isDark ? 'border-l-[3px] border-l-orange-500' : 'border-l-[3px] border-l-orange-400') : '',
+                          'px-3 py-3 border-b transition-colors flex items-center',
+                          isDark ? 'border-slate-800/80 group-hover:bg-slate-800/50' : 'border-slate-100 group-hover:bg-blue-50/60',
+                          i % 2 === 1 ? (isDark ? 'bg-slate-950/50' : 'bg-slate-50/80') : '',
+                          isHighP   ? (isDark ? 'border-l-[3px] border-l-red-600'     : 'border-l-[3px] border-l-red-500')    : '',
+                          isDemoGap ? (isDark ? 'border-l-[3px] border-l-orange-500'  : 'border-l-[3px] border-l-orange-400') : '',
                         )}
                       >
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -639,8 +686,14 @@ export default function CohortDrillDown({ state, cancerSite, onBack, theme }: Co
 
       {/* Footer */}
       {!loading && !error && rows.length > 0 && (
-        <div className={cn('px-4 py-2 border-t text-[11px]', isDark ? 'border-slate-700 text-slate-500' : 'border-slate-200 text-slate-400')}>
-          {rows.length} cohort{rows.length !== 1 ? 's' : ''} · {highPriority.length} HIGH PRIORITY · sorted by M/I ratio — click any row for full explanation
+        <div className={cn('px-5 py-3 border-t text-[11px] flex items-center justify-between', isDark ? 'border-slate-800 text-slate-500' : 'border-slate-200 text-slate-400')}>
+          <span>
+            <span className={cn('font-mono font-semibold', isDark ? 'text-slate-300' : 'text-slate-700')}>{rows.length}</span>
+            {' '}cohort{rows.length !== 1 ? 's' : ''} shown
+            {' '}·{' '}
+            <span className="text-red-500 font-semibold">{highPriority.length} HIGH PRIORITY</span>
+          </span>
+          <span className="opacity-60">Click any row for full explanation →</span>
         </div>
       )}
 
