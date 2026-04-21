@@ -101,6 +101,7 @@ flowchart TB
   pycaret0203[02_03_PyCaret]
   scored[demographic_risk_profiles_scored]
   intel04[04_intelligence_view]
+  corr04b[04b_correlation_analysis]
   views[oncogrid_query_view]
   agent05[05_oncogrid_agent]
   consumers[SQL_Warehouse_FastAPI]
@@ -116,7 +117,8 @@ flowchart TB
   pycaret0203 --> scored
   forecastsOut --> intel04
   scored --> intel04
-  intel04 --> views
+  intel04 --> corr04b
+  corr04b --> views
   views --> consumers
   views --> agent05
   agent05 --> consumers
@@ -166,6 +168,7 @@ How numeric **forecast outputs** become **machines needed** is documented in **[
 | 02 | [`notebooks/final_pipeline/02_pycaret_experimentation.ipynb`](notebooks/final_pipeline/02_pycaret_experimentation.ipynb) | MLflow leaderboard — GBC won (AUC 0.9781) | ✓ Done |
 | 03 | [`notebooks/final_pipeline/03_pycaret_production.ipynb`](notebooks/final_pipeline/03_pycaret_production.ipynb) | `demographic_risk_profiles_scored`, `cancer_models.micro_risk_classifier` v1 | ✓ Done — Mar 26 2026, run `880a7bbd` |
 | 04 | [`notebooks/final_pipeline/04_intelligence_view.py`](notebooks/final_pipeline/04_intelligence_view.py) | `intelligence_view`, `oncogrid_query_view` | ✓ Done |
+| 04b | [`notebooks/final_pipeline/04b_correlation_analysis.py`](notebooks/final_pipeline/04b_correlation_analysis.py) | `correlation_metrics` (Pearson + Spearman over intelligence features) | ✓ Added |
 | 05 | [`notebooks/final_pipeline/05_oncogrid_agent.py`](notebooks/final_pipeline/05_oncogrid_agent.py) | `query_intelligence_view` (UC function), `cancer_models.oncogrid_agent` | To run |
 | App | [`app/`](app/) | OncoGrid AI web app — FastAPI + React + deck.gl | ✓ Done |
 

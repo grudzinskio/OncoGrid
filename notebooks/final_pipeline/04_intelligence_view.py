@@ -21,7 +21,7 @@
 #   defibrillating_databricks.cancer_data.intelligence_view        (Table 3 — materialized Delta)
 #   defibrillating_databricks.cancer_data.oncogrid_query_view      (parameterizable SQL VIEW)
 #
-# Run order: 01 → 02 → 03 → THIS → 05
+# Run order: 01 → 02 → 03 → THIS → 04b → 05
 # Compute  : Databricks Serverless
 #
 # ── ARCHITECTURE NOTE: STATIC vs. DYNAMIC ─────────────────────────────────────
@@ -240,7 +240,7 @@ print("Intelligence View — COMPLETE")
 print("=" * 60)
 print(f"\nDelta table  : {INTEL_TABLE}")
 print(f"Query view   : {QUERY_VIEW}")
-print(f"\nNext: Run 05_oncogrid_agent.py to build and register the agent.")
+print(f"\nNext: Run 04b_correlation_analysis.py, then 05_oncogrid_agent.py.")
 print("""
 To rebuild after new data:
   Re-run 01 (SDP pipeline) → 03 (PyCaret scoring) → this notebook.

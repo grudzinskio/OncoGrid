@@ -2,7 +2,7 @@
 
 This guide explains:
 - why notebook `.py` files look unusual locally
-- how to run the full Databricks pipeline (01 -> 05)
+- how to run the full Databricks pipeline (01 -> 05, with 04b correlation analysis)
 - what the current agent does
 - what to upgrade next
 
@@ -48,10 +48,12 @@ Run these in order:
 2. `notebooks/final_pipeline/02_pycaret_experimentation.ipynb`
 3. `notebooks/final_pipeline/03_pycaret_production.ipynb`
 4. `notebooks/final_pipeline/04_intelligence_view.py`
-5. `notebooks/final_pipeline/05_oncogrid_agent.py`
+5. `notebooks/final_pipeline/04b_correlation_analysis.py`
+6. `notebooks/final_pipeline/05_oncogrid_agent.py`
 
 Why order matters:
 - Notebook 04 creates `oncogrid_query_view`.
+- Notebook 04b creates `correlation_metrics`.
 - Notebook 05 depends on that view to build the agent tools.
 
 ## What notebook 05 currently does
