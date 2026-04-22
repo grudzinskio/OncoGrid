@@ -8,7 +8,7 @@ import ResourcePlanner from './components/ResourcePlanner'
 import ForecastView from './components/ForecastView'
 import { type NavView } from './components/LeftNav'
 import { fetchStateOverview, type OverviewResponse } from './api/overview'
-import { type AllocatedSite, type FacilityLocation } from './api/simulations'
+import { postAllocate, type AllocatedSite, type FacilityLocation } from './api/simulations'
 
 export default function App() {
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
@@ -27,6 +27,17 @@ export default function App() {
   const handleSimulationResult = useCallback((sites: AllocatedSite[], facilities: FacilityLocation[]) => {
     setAllocatedSites(sites)
     setFacilityLocations(facilities)
+  }, [])
+
+  // Pre-run the allocation on mount with balanced default weights so the
+  // map shows facility dots and recommended machine placements immediately.
+  useEffect(() => {
+    postAllocate({ w_vol: 0.33, w_disp: 0.33, w_dist: 0.34, n_sites: 10, total_machines: 20 })
+      .then(result => {
+        setAllocatedSites(result.sites)
+        setFacilityLocations(result.facilities)
+      })
+      .catch(console.error)
   }, [])
 
   useEffect(() => {

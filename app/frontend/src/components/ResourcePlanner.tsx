@@ -60,14 +60,28 @@ export default function ResourcePlanner({ theme, onSimulationResult }: ResourceP
   const [error, setError] = useState<string | null>(null)
 
   // ── What-If Simulator state ──────────────────────────────────────────────
+  // Defaults match the pre-run in App.tsx so the results table is in sync
+  // with the map dots that appear on first load.
   const [simWVol,  setSimWVol]  = useState(0.33)
   const [simWDisp, setSimWDisp] = useState(0.33)
   const [simWDist, setSimWDist] = useState(0.34)
-  const [simNSites, setSimNSites] = useState(5)
-  const [simMachines, setSimMachines] = useState(10)
+  const [simNSites, setSimNSites] = useState(10)
+  const [simMachines, setSimMachines] = useState(20)
   const [simLoading, setSimLoading] = useState(false)
   const [simError,   setSimError]   = useState<string | null>(null)
   const [simResults, setSimResults] = useState<AllocationResponse | null>(null)
+
+  // Pre-populate the results table to match the map dots already rendered
+  // by the App.tsx mount effect (same default parameters).
+  useEffect(() => {
+    postAllocate({ w_vol: 0.33, w_disp: 0.33, w_dist: 0.34, n_sites: 10, total_machines: 20 })
+      .then(result => {
+        setSimResults(result)
+        onSimulationResult?.(result.sites, result.facilities)
+      })
+      .catch(console.error)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const runSimulation = useCallback(async () => {
     setSimLoading(true)

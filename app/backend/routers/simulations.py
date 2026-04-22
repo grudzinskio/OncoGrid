@@ -22,7 +22,7 @@ SELECT
     longitude,
     latitude,
     h3_index,
-    nearest_facility_dist_h3,
+    nearest_facility_dist_km,
     z_vol_raw,
     z_disp_raw,
     n_cohorts

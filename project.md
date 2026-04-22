@@ -275,7 +275,7 @@ Below the gap table, the **What-If Intervention Simulator** panel lets planners 
 - **Disparity weight (W_disp)** — slider 0–100%; drives how much the GBC micro disparity score (`avg(high_risk_probability)` per state) influences site selection.
 - **Distance weight (W_dist)** — slider 0–100%; drives how much geographic isolation from existing NCI facilities (H3 grid distance) influences site selection.
 - **Top N States** and **Total Machines to Allocate** number inputs.
-- **Run Simulation** calls `POST /simulations/allocate`; the results table shows each state's rank, composite score, per-component Z values, H3 distance to nearest facility, and — critically — **`machines_allocated`**: the exact integer count assigned to that state, derived by distributing `total_machines` proportionally to scores with remainder correction so the column always sums to the entered total.
+- **Run Simulation** calls `POST /simulations/allocate`; the results table shows each state's rank, composite score, per-component Z values, Haversine km to nearest NCI facility, and — critically — **`machines_allocated`**: the exact integer count assigned to that state, derived by distributing `total_machines` proportionally to scores with remainder correction so the column always sums to the entered total.
 - On success, `onSimulationResult` fires upward to `App.tsx`, which updates `allocatedSites` and `facilityLocations` state and passes them to `USMap.tsx` to render the two overlay layers.
 
 **View 4 — Forecast**
@@ -462,13 +462,12 @@ Score = (W_vol × Z_vol) + (W_disp × Z_disp) + (W_dist × Z_dist)
 | `W_vol`, `W_disp`, `W_dist` | User-supplied sliders (0–100% each) | Dynamic weights; independent, not forced to sum to 1 |
 | `Z_vol` | Min-max normalized `AVG(avg_forecasted_incidence_rate)` per state | Macro forecast burden signal |
 | `Z_disp` | Min-max normalized `AVG(high_risk_probability)` per state (specific demographic cohorts only) | GBC micro disparity signal |
-| `Z_dist` | `1 - normalized(nearest_facility_dist_h3)` — inverted so states *farther* from existing NCI centers score higher | Geographic isolation signal |
+| `Z_dist` | `1 - normalized(nearest_facility_dist_km)` — Haversine km, inverted so states *farther* from existing NCI centers score higher | Geographic isolation signal |
 
 **Implementation:**
-- [
-otebooks/final_pipeline/05b_spatial_allocation.py](notebooks/final_pipeline/05b_spatial_allocation.py) seeds `screening_facilities` (~50 NCI centers) and `candidate_allocation_sites` (50 state centroids), both H3-indexed at resolution 4. `h3_distance` cross-join computes nearest-facility distances. `oncogrid_allocation_view` exposes the raw Z components.
+- [`notebooks/final_pipeline/05b_spatial_allocation.py`](notebooks/final_pipeline/05b_spatial_allocation.py) seeds `screening_facilities` (~50 NCI centers) and `candidate_allocation_sites` (48 states — those present in `oncogrid_query_view`), both H3-indexed at resolution 4. Haversine great-circle km replaces `h3_distance` to avoid undefined-distance errors for Alaska/Hawaii across H3 pentagon boundaries. `oncogrid_allocation_view` exposes the raw Z components.
 - [pp/backend/routers/simulations.py](app/backend/routers/simulations.py) — `POST /simulations/allocate` queries the view, normalizes Z columns in pandas, applies weights, distributes `total_machines` proportionally to score (floor + remainder correction so the integer counts always sum exactly to the requested total), and returns ranked `AllocatedSite` objects.
-- [pp/frontend/src/components/ResourcePlanner.tsx](app/frontend/src/components/ResourcePlanner.tsx) — What-If simulator panel with three weight sliders, fleet size input, Run Simulation button, and a results table showing each state's rank, score, Z components, H3 distance to nearest facility, and **exact `machines_allocated` count** per state.
+- [pp/frontend/src/components/ResourcePlanner.tsx](app/frontend/src/components/ResourcePlanner.tsx) — What-If simulator panel with three weight sliders, fleet size input, Run Simulation button, and a results table showing each state's rank, score, Z components, Haversine km to nearest NCI facility, and **exact `machines_allocated` count** per state.
 - [pp/frontend/src/components/USMap.tsx](app/frontend/src/components/USMap.tsx) — two new `ScatterplotLayer`s: blue dots for NCI facility locations; amber-to-red dots for allocated machine sites sized by `machines_allocated`.
 ### Team backlog (2026 ideas)
 
