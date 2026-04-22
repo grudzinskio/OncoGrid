@@ -280,7 +280,11 @@ async def allocate_machines(req: AllocationRequest):
                 detail="svi_tracts is empty — run 05c_svi_npi_ingest.py first.",
             )
 
-        svi_df = svi_df.reset_index(drop=True)
+        # Drop tracts with missing coordinates before the distance matrix is built.
+        # Some states (e.g. Connecticut) have rows in svi_tracts where latitude /
+        # longitude is NULL; a single NaN propagates through the Haversine and
+        # makes dist_min = NaN, which then zeros out z_dist_tract for every tract.
+        svi_df = svi_df.dropna(subset=["latitude", "longitude"]).reset_index(drop=True)
         tract_lats = svi_df["latitude"].to_numpy(dtype=np.float64)
         tract_lons = svi_df["longitude"].to_numpy(dtype=np.float64)
 
@@ -291,8 +295,10 @@ async def allocate_machines(req: AllocationRequest):
             dist_km = np.zeros(len(svi_df))
 
         svi_df["dist_km"] = dist_km
-        dist_min   = float(dist_km.min())
-        dist_max   = float(dist_km.max())
+        # Use nanmin/nanmax so any residual NaN rows don't corrupt the normalization
+        # range for the clean tracts.
+        dist_min   = float(np.nanmin(dist_km)) if len(dist_km) else 0.0
+        dist_max   = float(np.nanmax(dist_km)) if len(dist_km) else 1.0
         dist_range = (dist_max - dist_min) or 1.0
         svi_df["z_dist_tract"] = (dist_km - dist_min) / dist_range
 
@@ -326,6 +332,9 @@ async def allocate_machines(req: AllocationRequest):
         remainder = req.total_machines - sum(floor_alloc.values())
         for s in sorted(budget_map, key=lambda s: raw_alloc[s] - floor_alloc[s], reverse=True)[:remainder]:
             floor_alloc[s] += 1
+
+        # Drop any tracts where scoring produced NaN (missing state mapping, etc.)
+        svi_df = svi_df.dropna(subset=["tract_score", "latitude", "longitude"])
 
         # ── Per-state tract selection with spatial dedup ──────────────────────
         # For each state, pick the top floor_alloc[state] tracts by tract_score,
@@ -362,10 +371,10 @@ async def allocate_machines(req: AllocationRequest):
                 longitude=float(tr["longitude"]),
                 latitude=float(tr["latitude"]),
                 h3_index=str(meta.get("h3_index", "")),
-                score=round(float(tr["tract_score"]), 4),
-                z_vol=round(float(tr["z_vol_state"]), 4),
-                z_disp=round(float(tr["rpl_themes"]), 4),
-                z_dist=round(float(tr["z_dist_tract"]), 4),
+                score=round(_safe_float(tr["tract_score"]) or 0.0, 4),
+                z_vol=round(_safe_float(tr["z_vol_state"]) or 0.0, 4),
+                z_disp=round(_safe_float(tr["rpl_themes"]) or 0.0, 4),
+                z_dist=round(_safe_float(tr["z_dist_tract"]) or 0.0, 4),
                 z_vol_raw=_safe_float(meta.get("z_vol_raw")),
                 z_disp_raw=_safe_float(meta.get("z_disp_raw")),
                 nearest_facility_dist_km=round(float(tr["dist_km"]), 1),

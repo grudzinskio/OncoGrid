@@ -126,7 +126,13 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
   const [showChoropleth, setShowChoropleth] = useState(true)
   const [showHeatmap, setShowHeatmap] = useState(true)
   const [viewState, setViewState] = useState(INITIAL_VIEW)
+  const [webglReady, setWebglReady] = useState(false)
   const [metric, setMetric] = useState<MapMetric>('highPriority')
+
+  // Signal GL readiness after the first render so HeatmapLayer is only mounted
+  // once the DeckGL device exists. useEffect fires after paint, which is late
+  // enough for luma.gl v9 to have finished device setup.
+  useEffect(() => { setWebglReady(true) }, [])
 
   useEffect(() => {
     Promise.all([
@@ -296,28 +302,35 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
           updateTriggers: { data: [facilityLocations] },
         }),
 
-        // ── Allocation heatmap + pinpoint pickers ──────────────────────────
-        // HeatmapLayer renders smooth density; a transparent ScatterplotLayer
-        // sits on top purely to provide hover/click picking at each city point.
-        ...(showHeatmap && allocatedSites.length > 0 ? [
+        // ── Allocation heatmap — gated on webglReady + showHeatmap ────────────
+        // HeatmapLayer requires the luma.gl device to be ready (webglReady).
+        // The showHeatmap toggle hides/shows only the density layer; the
+        // white-ring city dots (allocated-machines) are always visible so
+        // hover/click works regardless of whether the heatmap is shown.
+        ...(showHeatmap && allocatedSites.length > 0 && webglReady ? [
           new HeatmapLayer<AllocatedSite>({
             id: 'allocation-heatmap',
             data: allocatedSites,
             getPosition: (d: AllocatedSite) => [d.longitude, d.latitude],
-            getWeight: (d: AllocatedSite) => Math.max(0.1, d.score),
+            getWeight: (d: AllocatedSite) => Math.max(0.1, d.score ?? 0),
             radiusPixels: 80,
             intensity: 3,
             threshold: 0.025,
             colorRange: [
-              [0,   0,   0,   0  ],   // transparent — low density
-              [255, 237, 74,  100],   // yellow
-              [255, 152, 0,   180],   // amber
-              [239, 68,  68,  220],   // red-500
-              [185, 28,  28,  255],   // red-800 — peak need
+              [0,   0,   0,   0  ],
+              [255, 237, 74,  100],
+              [255, 152, 0,   180],
+              [239, 68,  68,  220],
+              [185, 28,  28,  255],
             ],
             updateTriggers: { getWeight: [allocatedSites] },
           }),
-          // Transparent pinpoints for hover/click picking on exact city locations
+        ] : []),
+
+        // ── White-ring city dots — always visible when data exists ─────────
+        // Kept outside the showHeatmap gate so hover/click tooltips work
+        // even when the user hides the heatmap.
+        ...(allocatedSites.length > 0 && webglReady ? [
           new ScatterplotLayer<AllocatedSite>({
             id: 'allocated-machines',
             data: allocatedSites,
@@ -374,6 +387,7 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
         controller
         layers={layers}
         style={{ position: 'absolute', inset: '0' }}
+        onError={(error: Error) => console.warn('[DeckGL]', error.message)}
       >
         <MapGL
           mapStyle={isDark ? MAP_STYLE : MAP_STYLE_LIGHT}
@@ -479,21 +493,21 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
             </div>
             <div className={`flex justify-between items-center gap-6 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
               <span>Alloc score</span>
-              <span className="font-mono font-semibold">{dotTooltip.score.toFixed(3)}</span>
+              <span className="font-mono font-semibold">{dotTooltip.score != null ? dotTooltip.score.toFixed(3) : '—'}</span>
             </div>
             <div className={`flex justify-between items-center gap-6 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               <span>Volume Z</span>
-              <span className="font-mono">{dotTooltip.z_vol.toFixed(3)}</span>
+              <span className="font-mono">{dotTooltip.z_vol != null ? dotTooltip.z_vol.toFixed(3) : '—'}</span>
             </div>
             <div className={`flex justify-between items-center gap-6 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               <span>Disparity Z</span>
-              <span className="font-mono">{dotTooltip.z_disp.toFixed(3)}</span>
+              <span className="font-mono">{dotTooltip.z_disp != null ? dotTooltip.z_disp.toFixed(3) : '—'}</span>
             </div>
             <div className={`flex justify-between items-center gap-6 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               <span>Distance Z</span>
-              <span className="font-mono">{dotTooltip.z_dist.toFixed(3)}</span>
+              <span className="font-mono">{dotTooltip.z_dist != null ? dotTooltip.z_dist.toFixed(3) : '—'}</span>
             </div>
-            {dotTooltip.nearest_facility_dist_km !== null && (
+            {dotTooltip.nearest_facility_dist_km != null && (
               <div className={`flex justify-between items-center gap-6 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                 <span>Nearest facility</span>
                 <span className="font-mono">{Math.round(dotTooltip.nearest_facility_dist_km)} km</span>
