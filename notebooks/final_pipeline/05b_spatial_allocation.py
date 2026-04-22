@@ -10,7 +10,7 @@
 #
 #   The notebook then:
 #     1. Computes h3_distance from each state centroid to every facility and
-#        takes the minimum (nearest_facility_dist_h3) per state.
+#        takes the minimum Haversine distance in km per state.
 #     2. Joins distance data with aggregated oncogrid_query_view signals to
 #        produce pre-normalized Z components for the allocation scoring formula:
 #

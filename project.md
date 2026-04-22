@@ -178,7 +178,7 @@ How numeric **forecast outputs** become **machines needed** is documented in **[
 | 04 | [`notebooks/final_pipeline/04_intelligence_view.py`](notebooks/final_pipeline/04_intelligence_view.py) | `intelligence_view`, `oncogrid_query_view` | ✓ Done |
 | 04b | [`notebooks/final_pipeline/04b_correlation_analysis.py`](notebooks/final_pipeline/04b_correlation_analysis.py) | `correlation_metrics` (Pearson + Spearman over intelligence features) | ✓ Added |
 | 05 | [`notebooks/final_pipeline/05_oncogrid_agent.py`](notebooks/final_pipeline/05_oncogrid_agent.py) | `query_intelligence_view` (UC function), `cancer_models.oncogrid_agent` | To run |
-| 05b | [`notebooks/final_pipeline/05b_spatial_allocation.py`](notebooks/final_pipeline/05b_spatial_allocation.py) | `screening_facilities`, `candidate_allocation_sites`, `oncogrid_allocation_view` — H3 spatial layer for What-If simulator | ✓ Added |
+| 05b | [`notebooks/final_pipeline/05b_spatial_allocation.py`](notebooks/final_pipeline/05b_spatial_allocation.py) | `screening_facilities` (50 NCI facilities), `candidate_allocation_sites` (48 states), `oncogrid_allocation_view` — Haversine spatial layer for What-If simulator | ✓ Done |
 | App | [`app/`](app/) | OncoGrid AI web app — FastAPI + React + deck.gl | ✓ Done |
 
 ### Repository map (stages)
@@ -381,15 +381,15 @@ Delta is the **handoff format** between stages:
 | `demographic_risk_profiles_raw` | 11,254 | Cohort M/I ratios + 25% high-risk flag | `01_sdp_data_prep.py` |
 | `demographic_risk_profiles_scored` | 11,254 | GBC risk predictions per cohort | `03_pycaret_production` |
 | `intelligence_view` | 11,254 | Micro + Macro joined, priority labels | `04_intelligence_view` |
-| `screening_facilities` | ~50 | NCI-designated cancer center coordinates (lat, lon, H3 index at res 4) | `05b_spatial_allocation` |
-| `candidate_allocation_sites` | 51 | State centroid coordinates + H3 index + nearest facility H3 distance + raw Z components (Z_vol, Z_disp) | `05b_spatial_allocation` |
+| `screening_facilities` | 50 | NCI-designated cancer center coordinates (lat, lon, H3 index at res 4) | `05b_spatial_allocation` |
+| `candidate_allocation_sites` | 48 | State centroid coordinates + H3 index + `nearest_facility_dist_km` (Haversine great-circle km to nearest NCI facility) + raw Z components (`z_vol_raw`, `z_disp_raw`). 48 states — those present in `oncogrid_query_view` (inner join). | `05b_spatial_allocation` |
 
 ### Views — `defibrillating_databricks.cancer_data`
 
 | View | Description | Source |
 |---|---|---|
 | `oncogrid_query_view` | Decoupled query layer over `intelligence_view`. Redefine here to add hospital data without touching agent code. | `04_intelligence_view` |
-| `oncogrid_allocation_view` | Spatial allocation query layer for the What-If simulator. One row per US state: `longitude`, `latitude`, `h3_index` (H3 resolution 4), `nearest_facility_dist_h3`, `z_vol_raw`, `z_disp_raw`. Backend normalizes and applies W weights dynamically at request time. | `05b_spatial_allocation` |
+| `oncogrid_allocation_view` | Spatial allocation query layer for the What-If simulator. 48 rows (states with model data): `longitude`, `latitude`, `h3_index` (H3 resolution 4), `nearest_facility_dist_km` (Haversine km — used instead of `h3_distance` which is undefined across H3 pentagon boundaries for Alaska/Hawaii), `z_vol_raw`, `z_disp_raw`. Backend normalizes and applies W weights dynamically at request time. | `05b_spatial_allocation` |
 
 ### Functions — `defibrillating_databricks.cancer_data`
 
