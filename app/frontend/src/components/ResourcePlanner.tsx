@@ -433,7 +433,7 @@ export default function ResourcePlanner({ theme, onSimulationResult }: ResourceP
                 </button>
                 {simResults && !simLoading && (
                   <span className={cn('text-xs', isDark ? 'text-green-400' : 'text-green-600')}>
-                    {simResults.total_machines} machines distributed across {simResults.sites.length} states — map updated
+                    {simResults.sites.length} sites across {new Set(simResults.sites.map(s => s.state)).size} states — map updated
                   </span>
                 )}
               </div>
@@ -454,7 +454,7 @@ export default function ResourcePlanner({ theme, onSimulationResult }: ResourceP
                     <table className="w-full text-sm">
                       <thead className={cn('border-b', isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200')}>
                         <tr>
-                          {['Rank', 'State', 'Score', 'Z Vol', 'Z Disp', 'Z Dist', 'Nearest Facility', 'Machines Allocated'].map(h => (
+                          {['Rank', 'State', 'Census Tract', 'Score', 'Z Vol', 'Z Disp (SVI)', 'Z Dist', 'Nearest Facility km'].map(h => (
                             <th key={h} className={cn('px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider whitespace-nowrap', isDark ? 'text-slate-400' : 'text-slate-600')}>
                               {h}
                             </th>
@@ -463,9 +463,10 @@ export default function ResourcePlanner({ theme, onSimulationResult }: ResourceP
                       </thead>
                       <tbody>
                         {simResults.sites.map((site, i) => (
-                          <tr key={site.state} className={cn('border-b transition-colors', isDark ? 'border-slate-700/60 hover:bg-slate-800/50' : 'border-slate-100 hover:bg-slate-50')}>
+                          <tr key={i} className={cn('border-b transition-colors', isDark ? 'border-slate-700/60 hover:bg-slate-800/50' : 'border-slate-100 hover:bg-slate-50')}>
                             <td className={cn('px-3 py-2 text-xs font-mono font-bold', isDark ? 'text-slate-400' : 'text-slate-500')}>#{i + 1}</td>
-                            <td className={cn('px-3 py-2 text-xs font-semibold', isDark ? 'text-white' : 'text-slate-900')}>{site.state}</td>
+                            <td className={cn('px-3 py-2 text-xs font-semibold whitespace-nowrap', isDark ? 'text-white' : 'text-slate-900')}>{site.state}</td>
+                            <td className={cn('px-3 py-2 text-xs max-w-56 truncate', isDark ? 'text-slate-300' : 'text-slate-700')} title={site.city ?? undefined}>{site.city ?? '—'}</td>
                             <td className={cn('px-3 py-2 text-xs tabular-nums font-mono', isDark ? 'text-amber-300' : 'text-amber-600')}>{site.score.toFixed(3)}</td>
                             <td className={cn('px-3 py-2 text-xs tabular-nums font-mono', isDark ? 'text-sky-300' : 'text-sky-700')}>{(site.z_vol * 100).toFixed(0)}%</td>
                             <td className={cn('px-3 py-2 text-xs tabular-nums font-mono', isDark ? 'text-purple-300' : 'text-purple-700')}>{(site.z_disp * 100).toFixed(0)}%</td>
@@ -473,31 +474,20 @@ export default function ResourcePlanner({ theme, onSimulationResult }: ResourceP
                             <td className={cn('px-3 py-2 text-xs tabular-nums font-mono', isDark ? 'text-slate-300' : 'text-slate-600')}>
                               {site.nearest_facility_dist_km != null ? `${site.nearest_facility_dist_km.toFixed(0)} km` : '—'}
                             </td>
-                            <td className="px-3 py-2">
-                              <span className={cn(
-                                'inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold tabular-nums',
-                                isDark ? 'bg-blue-600 text-white' : 'bg-blue-600 text-white',
-                              )}>
-                                {site.machines_allocated}
-                              </span>
-                            </td>
                           </tr>
                         ))}
                       </tbody>
                       <tfoot>
                         <tr className={cn('border-t', isDark ? 'border-slate-600 bg-slate-900/60' : 'border-slate-200 bg-slate-50')}>
-                          <td colSpan={7} className={cn('px-3 py-2 text-xs font-bold text-right', isDark ? 'text-slate-400' : 'text-slate-600')}>Total machines allocated</td>
-                          <td className="px-3 py-2">
-                            <span className={cn('inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold tabular-nums ring-2', isDark ? 'bg-blue-600 text-white ring-blue-400' : 'bg-blue-600 text-white ring-blue-400')}>
-                              {simResults.sites.reduce((s, x) => s + x.machines_allocated, 0)}
-                            </span>
+                          <td colSpan={8} className={cn('px-3 py-2 text-xs font-bold text-right tabular-nums', isDark ? 'text-slate-400' : 'text-slate-600')}>
+                            {simResults.sites.length} sites · {new Set(simResults.sites.map(s => s.state)).size} states · 1 machine each
                           </td>
                         </tr>
                       </tfoot>
                     </table>
                   </div>
                   <div className={cn('px-3 py-2 text-[10px] border-t', isDark ? 'border-slate-700 text-slate-500' : 'border-slate-200 text-slate-500')}>
-                    Allocated machine counts are proportional to each state's composite score and always sum to the total you entered. Switch to the Map view to see facility and allocation layers.
+                    Each row is one machine placed at the highest-need census tract globally — ranked by CDC SVI vulnerability (Z Disp), distance from existing oncology facilities (Z Dist), and forecast burden (Z Vol). Switch to the Map view to see all sites.
                   </div>
                 </div>
               )}

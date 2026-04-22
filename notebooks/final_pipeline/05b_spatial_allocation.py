@@ -27,13 +27,13 @@
 #
 # Inputs (must already exist):
 #   defibrillating_databricks.cancer_data.oncogrid_query_view   (notebook 04)
+#   defibrillating_databricks.cancer_data.screening_facilities  (notebook 05c — NPI ingest)
 #
 # Outputs:
-#   defibrillating_databricks.cancer_data.screening_facilities      (seeded Delta)
 #   defibrillating_databricks.cancer_data.candidate_allocation_sites (Delta)
 #   defibrillating_databricks.cancer_data.oncogrid_allocation_view  (SQL VIEW)
 #
-# Run order: 01 → 02 → 03 → 04 → 04b → 05 → THIS
+# Run order: 01 → 02 → 03 → 04 → 04b → 05 → 05c → THIS
 # Compute  : Databricks Serverless
 #
 # H3 resolution 4 used throughout:
@@ -64,93 +64,20 @@ print(f"H3 resolution     : {H3_RESOLUTION}")
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 1. Seed NCI-Designated Cancer Center Locations → `screening_facilities`
+# MAGIC ## 1. Load NPI-Sourced Oncology Facilities → `screening_facilities`
 # MAGIC
-# MAGIC Real geographic coordinates for ~50 NCI-designated comprehensive and
-# MAGIC clinical cancer centers across the US. These represent the existing
-# MAGIC screening infrastructure that the allocation model must account for
-# MAGIC (Z_dist signal: states farther from existing centers score higher need).
+# MAGIC Real oncology practice locations from the CMS NPI Registry (populated by
+# MAGIC 05c_svi_npi_ingest.py). This notebook reads the existing Delta table rather
+# MAGIC than re-seeding it, so all H3 indexing and Haversine distance logic below
+# MAGIC remain unchanged. The table must exist before this cell runs.
 
 # COMMAND ----------
 
-facilities_data = [
-    # (facility_name, state, longitude, latitude)
-    ("MD Anderson Cancer Center",                    "Texas",          -95.3976,  29.7070),
-    ("Baylor College of Medicine Cancer Center",     "Texas",          -95.3969,  29.7105),
-    ("Mays Cancer Center UT Health San Antonio",     "Texas",          -98.5862,  29.5063),
-    ("Harold C Simmons Cancer Center UT Southwestern","Texas",         -96.8398,  32.8123),
-    ("Memorial Sloan Kettering Cancer Center",       "New York",       -73.9568,  40.7642),
-    ("Roswell Park Comprehensive Cancer Center",     "New York",       -78.8761,  42.8894),
-    ("Dana-Farber Cancer Institute",                 "Massachusetts",  -71.1073,  42.3374),
-    ("Mass General Hospital Cancer Center",          "Massachusetts",  -71.0688,  42.3632),
-    ("Yale Cancer Center",                           "Connecticut",    -72.9368,  41.3035),
-    ("Johns Hopkins Kimmel Cancer Center",           "Maryland",       -76.5929,  39.2955),
-    ("Georgetown Lombardi Comprehensive Cancer Ctr", "District of Columbia",-77.0714, 38.9070),
-    ("Fred Hutchinson Cancer Center",                "Washington",     -122.3329, 47.6265),
-    ("OHSU Knight Cancer Institute",                 "Oregon",         -122.6862, 45.4995),
-    ("UCSF Helen Diller Cancer Center",              "California",     -122.4581, 37.7631),
-    ("Stanford Cancer Institute",                    "California",     -122.1731, 37.4329),
-    ("UCLA Jonsson Comprehensive Cancer Center",     "California",     -118.4452, 34.0689),
-    ("UC San Diego Moores Cancer Center",            "California",     -117.2318, 32.8766),
-    ("City of Hope Comprehensive Cancer Center",     "California",     -117.9644, 34.1393),
-    ("University of Colorado Cancer Center",         "Colorado",       -104.8378, 39.7446),
-    ("Mayo Clinic Comprehensive Cancer Center",      "Minnesota",      -92.4667,  44.0224),
-    ("University of Minnesota Masonic Cancer Center","Minnesota",      -93.2249,  44.9736),
-    ("Vanderbilt-Ingram Cancer Center",              "Tennessee",      -86.8015,  36.1420),
-    ("UAB Comprehensive Cancer Center",              "Alabama",        -86.8006,  33.5059),
-    ("Winship Cancer Institute Emory University",    "Georgia",        -84.3247,  33.7940),
-    ("Hollings Cancer Center MUSC",                  "South Carolina", -79.9518,  32.7887),
-    ("Massey Cancer Center VCU",                     "Virginia",       -77.4296,  37.5454),
-    ("UVA Cancer Center",                            "Virginia",       -78.5083,  38.0336),
-    ("Duke Cancer Institute",                        "North Carolina", -78.9382,  35.9949),
-    ("UNC Lineberger Comprehensive Cancer Center",   "North Carolina", -79.0547,  35.9061),
-    ("Wake Forest Baptist Comprehensive Cancer Ctr", "North Carolina", -80.2502,  36.0985),
-    ("Sidney Kimmel Cancer Center Jefferson",        "Pennsylvania",   -75.1751,  39.9452),
-    ("Penn Medicine Abramson Cancer Center",         "Pennsylvania",   -75.1943,  39.9484),
-    ("UPMC Hillman Cancer Center",                   "Pennsylvania",   -79.9613,  40.4412),
-    ("Case Comprehensive Cancer Center",             "Ohio",           -81.6091,  41.5057),
-    ("Ohio State Comprehensive Cancer Center James", "Ohio",           -83.0218,  40.0064),
-    ("Northwestern Lurie Comprehensive Cancer Ctr",  "Illinois",       -87.6217,  41.8964),
-    ("UChicago Medicine Comprehensive Cancer Ctr",   "Illinois",       -87.6006,  41.7872),
-    ("IU Melvin and Bren Simon Cancer Center",       "Indiana",        -86.1697,  39.7799),
-    ("University of Michigan Rogel Cancer Center",   "Michigan",       -83.7430,  42.2808),
-    ("University of Wisconsin Carbone Cancer Center","Wisconsin",      -89.4301,  43.0766),
-    ("Siteman Cancer Center Washington University",  "Missouri",       -90.2627,  38.6362),
-    ("University of Iowa Holden Cancer Center",      "Iowa",           -91.5364,  41.6611),
-    ("University of Kansas Cancer Center",           "Kansas",         -94.6343,  39.0482),
-    ("Moffitt Cancer Center",                        "Florida",        -82.5065,  27.9947),
-    ("University of Arizona Cancer Center",          "Arizona",        -110.9476, 32.2399),
-    ("UNM Comprehensive Cancer Center",              "New Mexico",     -106.6569, 35.0650),
-    ("Huntsman Cancer Institute University of Utah", "Utah",           -111.8424, 40.7684),
-    ("University of Arkansas Cancer Center",         "Arkansas",       -92.3323,  34.7465),
-    ("LSU Health New Orleans Cancer Center",         "Louisiana",      -90.0886,  29.9511),
-    ("University of Mississippi Medical Cancer Ctr", "Mississippi",    -90.1773,  32.3337),
-]
+facilities_sdf = spark.table(FACILITIES_TABLE)
 
-schema = T.StructType([
-    T.StructField("facility_name", T.StringType(),  False),
-    T.StructField("state",         T.StringType(),  False),
-    T.StructField("longitude",     T.DoubleType(),  False),
-    T.StructField("latitude",      T.DoubleType(),  False),
-])
-
-facilities_sdf = (
-    spark.createDataFrame(facilities_data, schema)
-    .withColumn("h3_index", F.expr(f"h3_longlatash3(longitude, latitude, {H3_RESOLUTION})"))
-    .withColumn("facility_id", F.monotonically_increasing_id())
-)
-
-print(f"Seeding {facilities_sdf.count()} screening facilities")
+facility_count = facilities_sdf.count()
+print(f"Loaded {facility_count:,} oncology facilities from {FACILITIES_TABLE}")
 facilities_sdf.show(5, truncate=False)
-
-(
-    facilities_sdf.write
-    .format("delta")
-    .mode("overwrite")
-    .option("overwriteSchema", "true")
-    .saveAsTable(FACILITIES_TABLE)
-)
-print(f"Saved → {FACILITIES_TABLE}")
 
 # COMMAND ----------
 
@@ -396,15 +323,16 @@ print("=" * 60)
 print("Spatial Allocation Layer — COMPLETE")
 print("=" * 60)
 print(f"\nDelta table  : {CANDIDATES_TABLE}")
-print(f"Facilities   : {FACILITIES_TABLE}")
+print(f"Facilities   : {FACILITIES_TABLE}  (source: 05c NPI ingest)")
 print(f"Query view   : {ALLOCATION_VIEW}")
 print("""
 Downstream:
   FastAPI POST /simulations/allocate queries oncogrid_allocation_view,
   normalizes Z columns in pandas, applies W weights, and returns
-  ranked AllocatedSite objects with per-state machines_allocated counts.
+  ranked AllocatedSite objects at census tract level (svi_tracts).
 
-To rebuild after new CDC data or model retraining:
-  Re-run 03 → 04 → this notebook.
+To rebuild after new NPI/SVI data or model retraining:
+  Re-run 05c_svi_npi_ingest.py first (refreshes screening_facilities
+  and svi_tracts), then re-run 03 → 04 → this notebook.
   The simulations endpoint requires no code changes.
 """)

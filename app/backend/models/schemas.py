@@ -159,8 +159,8 @@ class AllocationRequest(BaseModel):
     w_vol: float = 0.33
     w_disp: float = 0.33
     w_dist: float = 0.34
-    n_sites: int = 5
-    total_machines: int = 10
+    n_sites: int = 48
+    total_machines: int = 300
     cancer_site: str | None = None
 
 

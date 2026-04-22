@@ -67,13 +67,24 @@ CDC Cancer Data (1M+ rows, 1999–2016)
               ┌─────────────────┼──────────────────────┐
               ▼                 ▼                       ▼
   [ Spatial Allocation ]  [ OncoGrid AI App ]  [ OncoGrid AI Agent ]
-  05b_spatial_allocation  FastAPI + React 18   LangGraph · Llama 3.3 70B
-  H3 indexing (res 4)     TypeScript + deck.gl UC Function tool
-  screening_facilities    5 views: Map,        → cancer_models.oncogrid_agent
-  candidate_allocation_   Cohorts, Planner,
-    sites (Delta)         Simulator, Forecast
+  05c_svi_npi_ingest      FastAPI + React 18   LangGraph · Llama 3.3 70B
+  05b_spatial_allocation  TypeScript + deck.gl UC Function tool
+  H3 indexing (res 4)     5 views: Map,        → cancer_models.oncogrid_agent
+  screening_facilities    Cohorts, Planner,
+    (NPI registry, geocd) Simulator, Forecast
+  svi_tracts (CDC SVI 22)
+  candidate_allocation_
+    sites (Delta)
   oncogrid_allocation_
     view (SQL VIEW)
+
+Data Sources (government):
+  CMS NPI Registry API    https://npiregistry.cms.hhs.gov/api/?version=2.1
+  Taxonomy codes:         207RX0202X (Radiation Oncology)
+                          207RN0300X (Hematology & Oncology)
+  Census Geocoder:        https://geocoding.geo.census.gov/geocoder/ (no key)
+  CDC SVI 2022:           https://svi.cdc.gov/Documents/Data/2022/csv/SVI_2022_US.csv
+                          ~74 k census tracts, RPL_THEMES 0–1 composite score
 ```
 
 ---
@@ -106,6 +117,7 @@ flowchart TB
   intel04[04_intelligence_view]
   corr04b[04b_correlation_analysis]
   views[oncogrid_query_view]
+  spatial05c[05c_svi_npi_ingest]
   spatial05b[05b_spatial_allocation]
   allocView[oncogrid_allocation_view]
   agent05[05_oncogrid_agent]
@@ -124,9 +136,10 @@ flowchart TB
   scored --> intel04
   intel04 --> corr04b
   corr04b --> views
-  views --> spatial05b
+  views --> spatial05c
   views --> consumers
   views --> agent05
+  spatial05c --> spatial05b
   spatial05b --> allocView
   agent05 --> consumers
   allocView --> consumers
@@ -231,7 +244,7 @@ A full-stack operational intelligence dashboard that surfaces both model layers 
 | `GET /geo-info/overview` | K-Means cluster summaries from `state_cluster_assignments` |
 | `GET /geo-info/assignments` | All state → cluster assignments + feature vectors |
 | `GET /geo-info/assignments/{state}` | Single-state cluster assignment |
-| `POST /simulations/allocate` | What-If spatial optimizer: accepts `{w_vol, w_disp, w_dist, n_sites, total_machines}`, queries `oncogrid_allocation_view`, normalizes Z components, returns top-N `AllocatedSite` objects each with a `machines_allocated` count that sums exactly to `total_machines` |
+| `POST /simulations/allocate` | What-If spatial optimizer: accepts `{w_vol, w_disp, w_dist, n_sites, total_machines}`, queries `oncogrid_allocation_view`, normalizes Z components, distributes machines across top-N states, then for each state ranks ~530 embedded real US cities by city-level Haversine distance to nearest NCI facility — returns one `AllocatedSite` per machine placement at actual city coordinates (e.g. Laredo TX, Bethel AK) so all placements sum exactly to `total_machines` |
 | `GET /simulations/facilities` | All seeded NCI screening facility locations for map overlay |
 | `GET /health` | Liveness check |
 
@@ -248,7 +261,7 @@ Inventory of what the React app ([`app/frontend/src`](app/frontend/src)) **does*
 | Forecast chart | `GET /forecasting/filters`, `GET /forecasting/series` | Used — [`ForecastView.tsx`](app/frontend/src/components/ForecastView.tsx) |
 | **Multi-state forecast compare** | `GET /forecasting/compare` | **Not used** — no `fetch` in frontend; add a compare mode or remove/document-only |
 | **K-Means / geo clustering** | `GET /geo-info/overview`, `assignments`, `assignments/{state}` | **Not used** — trained in [`train_clustering_models.ipynb`](notebooks/ml/train_clustering_models.ipynb) but **no map tint, legend, or panel** consumes cluster IDs |
-| **Simulations API** | `POST /simulations/allocate`, `GET /simulations/facilities` ([`simulations.py`](app/backend/routers/simulations.py)) | **Active** — What-If simulator panel in [`ResourcePlanner.tsx`](app/frontend/src/components/ResourcePlanner.tsx); results reflected as two new deck.gl layers on [`USMap.tsx`](app/frontend/src/components/USMap.tsx) |
+| **Simulations API** | `POST /simulations/allocate`, `GET /simulations/facilities` ([`simulations.py`](app/backend/routers/simulations.py)) | **Active** — What-If simulator panel in [`ResourcePlanner.tsx`](app/frontend/src/components/ResourcePlanner.tsx); results rendered as a `HeatmapLayer` (yellow→red density) + transparent picker `ScatterplotLayer` for hover/click on [`USMap.tsx`](app/frontend/src/components/USMap.tsx); independent "Hide colors" and "Allocation Heatmap" toggles |
 | Configurable throughput (e.g. patients/machine) | — | **Not exposed** — `3000` is fixed in SQL ([`overview.py`](app/backend/routers/overview.py)); UI cannot edit |
 
 **Nice-to-have front-end improvements** (not separate APIs): deep-link **Planner**/**Forecast** with pre-selected state from map; surface **population** / **forecasted rate** on StatePanel KPIs beyond what’s in the table; optional **OpenAPI `/docs`** link in dev builds.
@@ -260,9 +273,17 @@ Inventory of what the React app ([`app/frontend/src`](app/frontend/src)) **does*
 **View 1 — Map**
 Full-screen deck.gl choropleth over US state boundaries (TopoJSON → GeoJson conversion client-side). States are colored on a green→yellow→red gradient by **GBC model high-risk cohort count** (`predicted_high_risk = 1`), normalized to the actual data range. Clicking a state flies to zoom 5 / pitch 40 and opens the right panel.
 
-After running the What-If simulator (View 3), two additional deck.gl point layers appear on top of the choropleth:
-- **Facilities layer** (`ScatterplotLayer` id `facilities`) — blue dots at each of the ~50 NCI-designated cancer center coordinates from `screening_facilities`. Dot size is fixed; appears as soon as simulation results arrive.
-- **Allocated machines layer** (`ScatterplotLayer` id `allocated-machines`) — amber-to-red gradient dots at each selected state centroid. Dot radius scales with `machines_allocated` (the per-state integer share of the requested fleet). A map legend section ("Simulator Overlay") appears dynamically when either layer has data.
+The map has two fully independent overlay toggles in the legend panel:
+
+- **"Hide colors / Show colors"** — toggles the choropleth fill. When hidden, state borders remain visible but fills drop to near-transparent so the heatmap reads cleanly on the basemap.
+- **"Hide heatmap / Show heatmap"** — toggles the allocation overlay (on by default). Pre-runs on page load with balanced weights (0.33 / 0.33 / 0.34) and 300 machines across all 48 states.
+
+The allocation overlay itself is two stacked deck.gl layers:
+- **`HeatmapLayer` id `allocation-heatmap`** — smooth GPU density heatmap; color ramp transparent → yellow (#facc15) → amber (#f97316) → red-500 (#ef4444) → red-800 (#991b1b). Weight = allocation score per city. Cities far from NCI centers in high-burden/high-disparity states glow brightest. Not pickable.
+- **`ScatterplotLayer` id `allocated-machines`** — nearly-transparent white ring at each exact city location (fill alpha 8/255, white outline). Fully pickable: hovering shows a tooltip with city name, state, allocation score, Z components, and Haversine km to nearest NCI facility; clicking opens the state right-panel and flies the map to zoom 5.
+- **`ScatterplotLayer` id `facilities`** — blue dots at each of the ~50 NCI-designated cancer center coordinates from `screening_facilities`.
+
+A gradient legend bar and NCI facility key appear in the legend when the heatmap is active.
 
 **View 2 — Cohort Drill-Down**
 Triggered by clicking a cancer site in the right panel. Shows all State × Race × Gender cohorts for that cancer site. Sortable table with risk probability pills (red >75%, orange 50–75%, green <50%) and priority badges. Alert banner appears if any HIGH_PRIORITY cohort exists.
@@ -275,8 +296,9 @@ Below the gap table, the **What-If Intervention Simulator** panel lets planners 
 - **Disparity weight (W_disp)** — slider 0–100%; drives how much the GBC micro disparity score (`avg(high_risk_probability)` per state) influences site selection.
 - **Distance weight (W_dist)** — slider 0–100%; drives how much geographic isolation from existing NCI facilities (H3 grid distance) influences site selection.
 - **Top N States** and **Total Machines to Allocate** number inputs.
-- **Run Simulation** calls `POST /simulations/allocate`; the results table shows each state's rank, composite score, per-component Z values, Haversine km to nearest NCI facility, and — critically — **`machines_allocated`**: the exact integer count assigned to that state, derived by distributing `total_machines` proportionally to scores with remainder correction so the column always sums to the entered total.
-- On success, `onSimulationResult` fires upward to `App.tsx`, which updates `allocatedSites` and `facilityLocations` state and passes them to `USMap.tsx` to render the two overlay layers.
+- **Run Simulation** calls `POST /simulations/allocate`; the results table shows each state's rank, composite score, per-component Z values, Haversine km to nearest NCI facility, and **`machines_allocated`**: the exact integer count assigned to that state, derived by distributing `total_machines` proportionally to scores with remainder correction so the column always sums to the entered total.
+- The backend then expands each state allocation into individual city-level dots: ~530 real US cities (USGS/Census coordinates) embedded in `simulations.py` are ranked within each state by city-level Haversine distance to the nearest NCI facility (farther = more underserved), and the top `machines_allocated` cities are returned as individual `AllocatedSite` objects at their actual geographic coordinates. Default run uses 48 states and 300 machines (~6+ dots per state, up to 25 per high-need state).
+- On success, `onSimulationResult` fires upward to `App.tsx`, which updates `allocatedSites` and `facilityLocations` state and passes them to `USMap.tsx` to render the heatmap overlay.
 
 **View 4 — Forecast**
 State + Cancer Site + Gender dropdowns populated from `/forecasting/filters`. Recharts ComposedChart showing historical (solid blue) and forecast (dashed red) series with shaded 95% confidence interval. Model badge (Prophet / Auto-ARIMA / Log-Linear) and MAE shown below the chart.
@@ -381,8 +403,9 @@ Delta is the **handoff format** between stages:
 | `demographic_risk_profiles_raw` | 11,254 | Cohort M/I ratios + 25% high-risk flag | `01_sdp_data_prep.py` |
 | `demographic_risk_profiles_scored` | 11,254 | GBC risk predictions per cohort | `03_pycaret_production` |
 | `intelligence_view` | 11,254 | Micro + Macro joined, priority labels | `04_intelligence_view` |
-| `screening_facilities` | 50 | NCI-designated cancer center coordinates (lat, lon, H3 index at res 4) | `05b_spatial_allocation` |
-| `candidate_allocation_sites` | 48 | State centroid coordinates + H3 index + `nearest_facility_dist_km` (Haversine great-circle km to nearest NCI facility) + raw Z components (`z_vol_raw`, `z_disp_raw`). 48 states — those present in `oncogrid_query_view` (inner join). | `05b_spatial_allocation` |
+| `screening_facilities` | ~500–1,200 | Real oncology practice locations from the CMS NPI Registry (taxonomy codes 207RX0202X Radiation Oncology, 207RN0300X Hematology & Oncology). Columns: `facility_name`, `state` (full name), `longitude`, `latitude`, `npi`, `taxonomy_code`, `h3_index` (res 4), `facility_id`. Addresses batch-geocoded via the US Census Geocoder; state centroid fallback for unmatched records. Replaces the previous 50-point hardcoded NCI list. | `05c_svi_npi_ingest` |
+| `svi_tracts` | ~74,000 | CDC Social Vulnerability Index 2022 national census tract data. Columns: `fips`, `latitude`, `longitude`, `rpl_themes` (0–1 composite vulnerability percentile rank, higher = more vulnerable), `total_pop`, `state` (full name), `st_abbr`, `county`, `location`. Tracts with `RPL_THEMES = −999` (suppressed data) excluded. Used by `simulations.py` as the tract-level Z_disp signal and map dot-placement coordinates. Source: CDC ATSDR https://svi.cdc.gov | `05c_svi_npi_ingest` |
+| `candidate_allocation_sites` | 48 | State centroid coordinates + H3 index + `nearest_facility_dist_km` (Haversine great-circle km to nearest NPI oncology facility from `screening_facilities`) + raw Z components (`z_vol_raw`, `z_disp_raw`). 48 states — those present in `oncogrid_query_view` (inner join). | `05b_spatial_allocation` |
 
 ### Views — `defibrillating_databricks.cancer_data`
 
@@ -465,10 +488,11 @@ Score = (W_vol × Z_vol) + (W_disp × Z_disp) + (W_dist × Z_dist)
 | `Z_dist` | `1 - normalized(nearest_facility_dist_km)` — Haversine km, inverted so states *farther* from existing NCI centers score higher | Geographic isolation signal |
 
 **Implementation:**
-- [`notebooks/final_pipeline/05b_spatial_allocation.py`](notebooks/final_pipeline/05b_spatial_allocation.py) seeds `screening_facilities` (~50 NCI centers) and `candidate_allocation_sites` (48 states — those present in `oncogrid_query_view`), both H3-indexed at resolution 4. Haversine great-circle km replaces `h3_distance` to avoid undefined-distance errors for Alaska/Hawaii across H3 pentagon boundaries. `oncogrid_allocation_view` exposes the raw Z components.
-- [pp/backend/routers/simulations.py](app/backend/routers/simulations.py) — `POST /simulations/allocate` queries the view, normalizes Z columns in pandas, applies weights, distributes `total_machines` proportionally to score (floor + remainder correction so the integer counts always sum exactly to the requested total), and returns ranked `AllocatedSite` objects.
-- [pp/frontend/src/components/ResourcePlanner.tsx](app/frontend/src/components/ResourcePlanner.tsx) — What-If simulator panel with three weight sliders, fleet size input, Run Simulation button, and a results table showing each state's rank, score, Z components, Haversine km to nearest NCI facility, and **exact `machines_allocated` count** per state.
-- [pp/frontend/src/components/USMap.tsx](app/frontend/src/components/USMap.tsx) — two new `ScatterplotLayer`s: blue dots for NCI facility locations; amber-to-red dots for allocated machine sites sized by `machines_allocated`.
+- [`notebooks/final_pipeline/05c_svi_npi_ingest.py`](notebooks/final_pipeline/05c_svi_npi_ingest.py) populates two Unity Catalog tables from government sources: `screening_facilities` (~500–1,200 real oncology providers from the **CMS NPI Registry API**, batch-geocoded via the US Census Geocoder) and `svi_tracts` (~74,000 census tracts from the **CDC SVI 2022** national CSV, each with `RPL_THEMES` 0–1 composite vulnerability score and centroid lat/lon). Run before `05b`.
+- [`notebooks/final_pipeline/05b_spatial_allocation.py`](notebooks/final_pipeline/05b_spatial_allocation.py) reads `screening_facilities` (instead of seeding a hardcoded 50-point list) and builds `candidate_allocation_sites` (48 states) + `oncogrid_allocation_view`. H3-indexed at resolution 4. Haversine great-circle km replaces `h3_distance` to avoid undefined-distance errors for Alaska/Hawaii. Nearest-facility distances now reflect the full NPI oncology provider footprint.
+- [`app/backend/routers/simulations.py`](app/backend/routers/simulations.py) — `POST /simulations/allocate` (1) queries `oncogrid_allocation_view` for state-level Z scores, (2) applies W weights to select top-N states and distribute machines proportionally (floor + remainder correction), (3) queries `svi_tracts` for all census tracts in the selected states, computes Haversine distance to the nearest NPI oncology facility, and scores each tract as `W_vol×Z_vol_state + W_disp×RPL_THEMES + W_dist×Z_dist_tract` — **RPL_THEMES replaces the state-level average as the disparity signal**, and tract centroid lat/lon replaces the hardcoded city coordinates. Returns the top `machines_allocated` tracts per state as individual `AllocatedSite` dots. Census tracts with high social vulnerability (high RPL_THEMES) and far from existing facilities rank highest, targeting the most underserved communities within each state.
+- [`app/frontend/src/components/ResourcePlanner.tsx`](app/frontend/src/components/ResourcePlanner.tsx) — What-If simulator panel with three weight sliders, fleet size input (default 300 machines / 48 states), Run Simulation button, and results table showing rank, score, Z components, Haversine km, and **exact `machines_allocated`** count per state. Pre-runs on mount so the map is pre-populated on load.
+- [`app/frontend/src/components/USMap.tsx`](app/frontend/src/components/USMap.tsx) — allocation overlay uses a **`HeatmapLayer`** (smooth yellow→amber→red density, weight = allocation score per city) + a nearly-transparent **`ScatterplotLayer`** for hover/click picking at exact city locations. Blue **`ScatterplotLayer`** for NCI facility dots. Two independent legend toggles: Hide Colors (choropleth) and Hide Heatmap (allocation); both on by default.
 ### Team backlog (2026 ideas)
 
 Broader product, data, and economics ideas—complement the Databricks-focused tables above.
@@ -496,5 +520,5 @@ The technical pivot is a feature, not a limitation — it demonstrates that the 
 
 ---
 
-*Last updated: April 21, 2026 — What-If intervention simulator shipped: `05b_spatial_allocation.py` (H3 indexing, `screening_facilities`, `candidate_allocation_sites`, `oncogrid_allocation_view`); `POST /simulations/allocate` + `GET /simulations/facilities` endpoints; `ResourcePlanner.tsx` simulator panel with weight sliders and per-state `machines_allocated` counts; two new deck.gl `ScatterplotLayer`s on `USMap.tsx`; `project.md` fully updated*
+*Last updated: April 21, 2026 — Real government data sources integrated: `05c_svi_npi_ingest.py` added (CMS NPI Registry API → `screening_facilities` with ~500–1,200 real oncology provider coordinates geocoded via US Census Geocoder; CDC SVI 2022 CSV → `svi_tracts` with ~74,000 census tracts and RPL_THEMES vulnerability scores); `05b_spatial_allocation.py` updated to read `screening_facilities` from Delta instead of seeding a hardcoded 50-point NCI list; `simulations.py` `POST /simulations/allocate` updated to query `svi_tracts` at request time — RPL_THEMES replaces the state-level z_disp_raw average as the tract-level Z_disp signal, tract centroid lat/lon replaces the ~530 hardcoded city coordinates; `project.md` UC inventory and architecture updated with new data sources*
 
