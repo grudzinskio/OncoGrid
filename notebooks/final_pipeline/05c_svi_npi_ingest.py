@@ -451,6 +451,50 @@ except Exception as exc:
 # Normalise to uppercase for consistent lookup, then lowercase at the end.
 svi_raw.columns = [c.upper() for c in svi_raw.columns]
 
+# Handle coordinate column name variants across CDC SVI export formats.
+# The CSV export uses LATITUDE/LONGITUDE; some Parquet builds use INTPTLAT/INTPTLON.
+_COORD_ALIASES = {"LATITUDE": ["INTPTLAT", "LAT", "Y"], "LONGITUDE": ["INTPTLON", "LON", "LONG", "X"]}
+for canonical, alternatives in _COORD_ALIASES.items():
+    if canonical not in svi_raw.columns:
+        for alt in alternatives:
+            if alt in svi_raw.columns:
+                svi_raw = svi_raw.rename(columns={alt: canonical})
+                print(f"  Mapped column {alt!r} → {canonical!r}")
+                break
+
+# If lat/lon are still missing, derive from Census Bureau tract centroid file.
+# This file has the same 11-digit FIPS codes as SVI and is the authoritative source.
+if "LATITUDE" not in svi_raw.columns or "LONGITUDE" not in svi_raw.columns:
+    print("LATITUDE/LONGITUDE not found in SVI Parquet — joining Census tract centroids…")
+    CENTROID_URL = (
+        "https://www2.census.gov/geo/docs/reference/cenpop2020/tract/CenPop2020_Mean_TR.txt"
+    )
+    try:
+        cen_resp = requests.get(CENTROID_URL, timeout=60)
+        cen_resp.raise_for_status()
+        import io as _io
+        cen_df = pd.read_csv(_io.StringIO(cen_resp.text))
+        cen_df.columns = [c.upper() for c in cen_df.columns]
+        # Build 11-digit FIPS: STATEFP(2) + COUNTYFP(3) + TRACTCE(6)
+        cen_df["FIPS"] = (
+            cen_df["STATEFP"].astype(str).str.zfill(2)
+            + cen_df["COUNTYFP"].astype(str).str.zfill(3)
+            + cen_df["TRACTCE"].astype(str).str.zfill(6)
+        )
+        cen_df = cen_df[["FIPS", "LATITUDE", "LONGITUDE"]].rename(
+            columns={"LATITUDE": "LATITUDE", "LONGITUDE": "LONGITUDE"}
+        )
+        # SVI FIPS may be stored as numeric; normalise to 11-char string
+        svi_raw["FIPS"] = svi_raw["FIPS"].astype(str).str.zfill(11)
+        svi_raw = svi_raw.merge(cen_df, on="FIPS", how="left")
+        matched = svi_raw["LATITUDE"].notna().sum()
+        print(f"  Centroid join: {matched:,} / {len(svi_raw):,} tracts matched")
+    except Exception as cen_exc:
+        raise RuntimeError(
+            f"Could not fetch Census tract centroids: {cen_exc}\n"
+            f"URL: {CENTROID_URL}"
+        ) from cen_exc
+
 SVI_KEEP_COLS = [
     "FIPS", "LATITUDE", "LONGITUDE", "RPL_THEMES",
     "E_TOTPOP", "STATE", "ST_ABBR", "COUNTY", "LOCATION",
@@ -458,7 +502,7 @@ SVI_KEEP_COLS = [
 
 missing = [c for c in SVI_KEEP_COLS if c not in svi_raw.columns]
 if missing:
-    print(f"Available columns (first 30): {list(svi_raw.columns)[:30]}")
+    print(f"All available columns: {sorted(svi_raw.columns.tolist())}")
     raise ValueError(f"SVI data is missing expected columns: {missing}")
 
 svi_pd = svi_raw[SVI_KEEP_COLS].copy()
