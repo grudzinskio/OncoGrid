@@ -34,7 +34,7 @@
 # External APIs (all free, no authentication required):
 #   NPI Registry    https://npiregistry.cms.hhs.gov/api/?version=2.1
 #   Census Geocoder https://geocoding.geo.census.gov/geocoder/locations/addressbatch
-#   SVI 2022 mirror https://source.coop/cboettig/social-vulnerability/2022/SVI2022_US_tract.parquet
+#   SVI 2022 mirror https://data.source.coop/cboettig/social-vulnerability/2022/SVI2022_US_tract.parquet
 #     (CDC discontinued static CSV URLs; Source Cooperative mirrors the same data)
 
 # COMMAND ----------
@@ -63,7 +63,7 @@ SVI_TABLE        = f"{CATALOG}.{SCHEMA}.svi_tracts"
 
 NPI_API_BASE  = "https://npiregistry.cms.hhs.gov/api/"
 GEOCODER_URL  = "https://geocoding.geo.census.gov/geocoder/locations/addressbatch"
-SVI_PARQUET_URL = "https://source.coop/cboettig/social-vulnerability/2022/SVI2022_US_tract.parquet"
+SVI_PARQUET_URL = "https://data.source.coop/cboettig/social-vulnerability/2022/SVI2022_US_tract.parquet"
 
 # Taxonomy codes to keep (filter applied after fetch since API does substring search)
 TARGET_TAXONOMY_CODES = {"207RX0202X", "207RN0300X"}
@@ -190,7 +190,7 @@ def _extract_npi_record(result: dict) -> dict | None:
         return None  # territories (PR, GU, VI, …) — skip
 
     basic      = result.get("basic", {})
-    enum_type  = basic.get("enumeration_type", "")
+    enum_type  = result.get("enumeration_type", "")   # top-level field, not in basic
     if "NPI-2" in enum_type:
         name = (basic.get("organization_name") or "").strip()
     else:
