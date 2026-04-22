@@ -314,8 +314,8 @@ intel_agg_sdf.show(10, truncate=False)
 candidates_sdf = distances_sdf.join(intel_agg_sdf, on="state", how="inner")
 
 print(f"Candidate allocation sites: {candidates_sdf.count()} rows")
-print("\nSample — sorted by nearest_facility_dist_h3 DESC (most underserved by distance):")
-candidates_sdf.orderBy("nearest_facility_dist_h3", ascending=False).show(10, truncate=False)
+print("\nSample — sorted by nearest_facility_dist_km DESC (most underserved by distance):")
+candidates_sdf.orderBy("nearest_facility_dist_km", ascending=False).show(10, truncate=False)
 
 # COMMAND ----------
 
