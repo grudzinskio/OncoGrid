@@ -11,6 +11,7 @@ export interface AllocationRequest {
 
 export interface AllocatedSite {
   state: string
+  city?: string | null
   longitude: number
   latitude: number
   h3_index: string

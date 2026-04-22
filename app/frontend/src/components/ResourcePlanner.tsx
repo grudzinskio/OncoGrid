@@ -65,8 +65,8 @@ export default function ResourcePlanner({ theme, onSimulationResult }: ResourceP
   const [simWVol,  setSimWVol]  = useState(0.33)
   const [simWDisp, setSimWDisp] = useState(0.33)
   const [simWDist, setSimWDist] = useState(0.34)
-  const [simNSites, setSimNSites] = useState(10)
-  const [simMachines, setSimMachines] = useState(20)
+  const [simNSites, setSimNSites] = useState(48)
+  const [simMachines, setSimMachines] = useState(300)
   const [simLoading, setSimLoading] = useState(false)
   const [simError,   setSimError]   = useState<string | null>(null)
   const [simResults, setSimResults] = useState<AllocationResponse | null>(null)
@@ -74,7 +74,7 @@ export default function ResourcePlanner({ theme, onSimulationResult }: ResourceP
   // Pre-populate the results table to match the map dots already rendered
   // by the App.tsx mount effect (same default parameters).
   useEffect(() => {
-    postAllocate({ w_vol: 0.33, w_disp: 0.33, w_dist: 0.34, n_sites: 10, total_machines: 20 })
+    postAllocate({ w_vol: 0.33, w_disp: 0.33, w_dist: 0.34, n_sites: 48, total_machines: 300 })
       .then(result => {
         setSimResults(result)
         onSimulationResult?.(result.sites, result.facilities)

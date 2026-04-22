@@ -32,7 +32,7 @@ export default function App() {
   // Pre-run the allocation on mount with balanced default weights so the
   // map shows facility dots and recommended machine placements immediately.
   useEffect(() => {
-    postAllocate({ w_vol: 0.33, w_disp: 0.33, w_dist: 0.34, n_sites: 10, total_machines: 20 })
+    postAllocate({ w_vol: 0.33, w_disp: 0.33, w_dist: 0.34, n_sites: 48, total_machines: 300 })
       .then(result => {
         setAllocatedSites(result.sites)
         setFacilityLocations(result.facilities)

@@ -166,6 +166,7 @@ class AllocationRequest(BaseModel):
 
 class AllocatedSite(BaseModel):
     state: str
+    city: str | None = None
     longitude: float
     latitude: float
     h3_index: str

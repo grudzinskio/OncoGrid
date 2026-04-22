@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useCallback } from 'react'
 import MapGL from 'react-map-gl/maplibre'
 import { DeckGL } from '@deck.gl/react'
 import { GeoJsonLayer, ScatterplotLayer } from '@deck.gl/layers'
+import { HeatmapLayer } from 'deck.gl'
 import type { PickingInfo } from '@deck.gl/core'
 import * as topojson from 'topojson-client'
 import type { GeometryObject, Topology } from 'topojson-specification'
@@ -80,6 +81,19 @@ interface TooltipState {
   noData: boolean
 }
 
+interface DotTooltipState {
+  x: number
+  y: number
+  state: string
+  city: string | null | undefined
+  machines_allocated: number
+  score: number
+  z_vol: number
+  z_disp: number
+  z_dist: number
+  nearest_facility_dist_km: number | null
+}
+
 interface USMapProps {
   selectedState: string | null
   onStateClick: (state: string) => void
@@ -108,6 +122,9 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
   const [hpRange, setHpRange] = useState<[number, number]>([0, 1])
   const [machinesRange, setMachinesRange] = useState<[number, number]>([0, 1])
   const [tooltip, setTooltip] = useState<TooltipState | null>(null)
+  const [dotTooltip, setDotTooltip] = useState<DotTooltipState | null>(null)
+  const [showChoropleth, setShowChoropleth] = useState(true)
+  const [showHeatmap, setShowHeatmap] = useState(true)
   const [viewState, setViewState] = useState(INITIAL_VIEW)
   const [metric, setMetric] = useState<MapMetric>('highPriority')
 
@@ -169,6 +186,7 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
   }, [metric, hpRange, machinesRange])
 
   const handleHover = useCallback((info: PickingInfo) => {
+    setDotTooltip(null)
     if (info.object && info.coordinate) {
       const stateName: string = (info.object as Feature).properties?.stateName ?? ''
       if (!stateName) { setTooltip(null); return }
@@ -214,8 +232,15 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
           lineWidthMinPixels: 1,
           getFillColor: (f: Feature) => {
             const stateName: string = (f as Feature).properties?.stateName ?? ''
-            const summary = stateSummaries.get(stateName)
             const isHovered = tooltip?.stateName === stateName
+
+            if (!showChoropleth) {
+              // Muted flat fill so borders stay visible but dots pop
+              const a = isHovered ? 55 : 28
+              return isDark ? [30, 41, 59, a] : [203, 213, 225, a]
+            }
+
+            const summary = stateSummaries.get(stateName)
             const opacity = isHovered ? 0.95 : 0.75
 
             // State not in the model at all → distinct "no data" slate color
@@ -247,7 +272,7 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
             return stateName === selectedState ? 2 : 1
           },
           updateTriggers: {
-            getFillColor: [stateSummaries, selectedState, tooltip?.stateName, hpRange, machinesRange, isDark, metric],
+            getFillColor: [stateSummaries, selectedState, tooltip?.stateName, hpRange, machinesRange, isDark, metric, showChoropleth],
             getLineColor: [selectedState],
             getLineWidth: [selectedState],
           },
@@ -271,21 +296,71 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
           updateTriggers: { data: [facilityLocations] },
         }),
 
-        // Dynamically allocated machine sites (amber → red, sized by count)
-        new ScatterplotLayer<AllocatedSite>({
-          id: 'allocated-machines',
-          data: allocatedSites,
-          getPosition: (d: AllocatedSite) => [d.longitude, d.latitude],
-          getFillColor: (d: AllocatedSite) => scoreToColor(d.score),
-          getLineColor: [255, 255, 255, 200],
-          stroked: true,
-          lineWidthMinPixels: 1.5,
-          getRadius: (d: AllocatedSite) => Math.max(50000, d.machines_allocated * 8000),
-          radiusMinPixels: 8,
-          radiusMaxPixels: 40,
-          pickable: true,
-          updateTriggers: { data: [allocatedSites], getFillColor: [allocatedSites], getRadius: [allocatedSites] },
-        }),
+        // ── Allocation heatmap + pinpoint pickers ──────────────────────────
+        // HeatmapLayer renders smooth density; a transparent ScatterplotLayer
+        // sits on top purely to provide hover/click picking at each city point.
+        ...(showHeatmap && allocatedSites.length > 0 ? [
+          new HeatmapLayer<AllocatedSite>({
+            id: 'allocation-heatmap',
+            data: allocatedSites,
+            getPosition: (d: AllocatedSite) => [d.longitude, d.latitude],
+            getWeight: (d: AllocatedSite) => Math.max(0.1, d.score),
+            radiusPixels: 80,
+            intensity: 3,
+            threshold: 0.025,
+            colorRange: [
+              [0,   0,   0,   0  ],   // transparent — low density
+              [255, 237, 74,  100],   // yellow
+              [255, 152, 0,   180],   // amber
+              [239, 68,  68,  220],   // red-500
+              [185, 28,  28,  255],   // red-800 — peak need
+            ],
+            updateTriggers: { getWeight: [allocatedSites] },
+          }),
+          // Transparent pinpoints for hover/click picking on exact city locations
+          new ScatterplotLayer<AllocatedSite>({
+            id: 'allocated-machines',
+            data: allocatedSites,
+            getPosition: (d: AllocatedSite) => [d.longitude, d.latitude],
+            getFillColor: [255, 255, 255, 8],
+            getLineColor: [255, 255, 255, 140],
+            stroked: true,
+            filled: true,
+            lineWidthMinPixels: 1,
+            getRadius: 18000,
+            radiusMinPixels: 5,
+            radiusMaxPixels: 14,
+            pickable: true,
+            updateTriggers: { data: [allocatedSites] },
+            onHover: (info: PickingInfo) => {
+              setTooltip(null)
+              if (info.object && info.coordinate) {
+                const d = info.object as AllocatedSite
+                setDotTooltip({
+                  x: info.x,
+                  y: info.y,
+                  state: d.state,
+                  city: d.city,
+                  machines_allocated: d.machines_allocated,
+                  score: d.score,
+                  z_vol: d.z_vol,
+                  z_disp: d.z_disp,
+                  z_dist: d.z_dist,
+                  nearest_facility_dist_km: d.nearest_facility_dist_km,
+                })
+              } else {
+                setDotTooltip(null)
+              }
+            },
+            onClick: (info: PickingInfo) => {
+              if (info.object) {
+                const d = info.object as AllocatedSite
+                onStateClick(d.state)
+                setViewState(prev => ({ ...prev, longitude: d.longitude, latitude: d.latitude, zoom: 5, pitch: 40 }))
+              }
+            },
+          }),
+        ] : []),
       ]
     : []
 
@@ -374,6 +449,63 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
         </div>
       )}
 
+      {/* Dot tooltip — machine allocation hover */}
+      {dotTooltip && (
+        <div
+          className={`absolute z-20 pointer-events-none rounded-lg shadow-2xl border text-xs p-3 min-w-48 backdrop-blur-sm ${
+            isDark
+              ? 'border-amber-500/40 bg-slate-900/95 text-white'
+              : 'border-amber-300 bg-white/97 text-slate-900 shadow-slate-300/50'
+          }`}
+          style={{ left: dotTooltip.x + 16, top: dotTooltip.y - 14 }}
+        >
+          <div className={`font-bold mb-2 text-sm border-b pb-1.5 flex items-center gap-2 ${isDark ? 'border-slate-700 text-amber-300' : 'border-slate-100 text-amber-700'}`}>
+            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: 'linear-gradient(135deg, #f59e0b, #dc2626)' }} />
+            <span>
+              {dotTooltip.city ? dotTooltip.city : dotTooltip.state}
+              {dotTooltip.city && (
+                <span className={`ml-1 font-normal text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                  · {dotTooltip.state}
+                </span>
+              )}
+            </span>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <div className={`flex justify-between items-center gap-6 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+              <span>Machines allocated</span>
+              <span className={`font-mono font-bold ${isDark ? 'text-amber-300' : 'text-amber-700'}`}>
+                {dotTooltip.machines_allocated}
+              </span>
+            </div>
+            <div className={`flex justify-between items-center gap-6 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+              <span>Alloc score</span>
+              <span className="font-mono font-semibold">{dotTooltip.score.toFixed(3)}</span>
+            </div>
+            <div className={`flex justify-between items-center gap-6 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              <span>Volume Z</span>
+              <span className="font-mono">{dotTooltip.z_vol.toFixed(3)}</span>
+            </div>
+            <div className={`flex justify-between items-center gap-6 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              <span>Disparity Z</span>
+              <span className="font-mono">{dotTooltip.z_disp.toFixed(3)}</span>
+            </div>
+            <div className={`flex justify-between items-center gap-6 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              <span>Distance Z</span>
+              <span className="font-mono">{dotTooltip.z_dist.toFixed(3)}</span>
+            </div>
+            {dotTooltip.nearest_facility_dist_km !== null && (
+              <div className={`flex justify-between items-center gap-6 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                <span>Nearest facility</span>
+                <span className="font-mono">{Math.round(dotTooltip.nearest_facility_dist_km)} km</span>
+              </div>
+            )}
+            <div className={`mt-1 pt-1 border-t text-[10px] ${isDark ? 'border-slate-700 text-slate-500' : 'border-slate-100 text-slate-400'}`}>
+              Click dot to open state panel
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Color scale legend */}
       {geoData && (
         <div className={`absolute bottom-6 left-4 z-10 p-3 min-w-52 rounded-lg shadow-lg border ${
@@ -394,6 +526,17 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
             </Button>
             <Button theme={theme} size="sm" variant={metric === 'worstPriority' ? 'primary' : 'secondary'} onClick={() => setMetric('worstPriority')}>
               Priority
+            </Button>
+          </div>
+
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button
+              theme={theme}
+              size="sm"
+              variant={showChoropleth ? 'secondary' : 'primary'}
+              onClick={() => setShowChoropleth(p => !p)}
+            >
+              {showChoropleth ? 'Hide colors' : 'Show colors'}
             </Button>
           </div>
 
@@ -435,23 +578,41 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
             <span>No data in model</span>
           </div>
 
-          {/* Simulation overlay legend — shown only when results exist */}
-          {(facilityLocations.length > 0 || allocatedSites.length > 0) && (
-            <div className={`mt-2.5 pt-2 border-t text-[10px] ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
-              <div className={`font-bold uppercase tracking-widest mb-1.5 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                Simulator Overlay
+          {/* Allocation heatmap toggle — independent of choropleth */}
+          {allocatedSites.length > 0 && (
+            <div className={`mt-2.5 pt-2 border-t ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
+              <div className={`text-[10px] font-bold uppercase tracking-widest mb-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                Allocation Heatmap
               </div>
-              {facilityLocations.length > 0 && (
-                <div className={`flex items-center gap-2 mb-1 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                  <span className="w-3 h-3 rounded-full shrink-0 bg-blue-500 border border-white" />
-                  <span>NCI facility ({facilityLocations.length})</span>
-                </div>
-              )}
-              {allocatedSites.length > 0 && (
-                <div className={`flex items-center gap-2 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                  <span className="w-3 h-3 rounded-full shrink-0 border border-white" style={{ background: 'linear-gradient(135deg, #f59e0b, #dc2626)' }} />
-                  <span>Allocated site · dot size = machines</span>
-                </div>
+              <Button
+                theme={theme}
+                size="sm"
+                variant={showHeatmap ? 'primary' : 'secondary'}
+                onClick={() => setShowHeatmap(p => !p)}
+              >
+                {showHeatmap ? 'Hide heatmap' : 'Show heatmap'}
+              </Button>
+              {showHeatmap && (
+                <>
+                  <div
+                    className="h-2.5 w-full mt-2 mb-1 rounded-full"
+                    style={{ background: 'linear-gradient(to right, transparent, #facc15, #f97316, #ef4444, #991b1b)' }}
+                  />
+                  <div className={`flex justify-between text-[10px] font-mono ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                    <span>low need</span>
+                    <span>high need</span>
+                  </div>
+                  {facilityLocations.length > 0 && (
+                    <div className={`flex items-center gap-2 mt-2 text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0 bg-blue-500 border border-white/60" />
+                      <span>Existing NCI center ({facilityLocations.length})</span>
+                    </div>
+                  )}
+                  <div className={`flex items-center gap-2 mt-1 text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0 border border-white/60" style={{ background: 'rgba(255,255,255,0.15)' }} />
+                    <span>Hover/click = city detail</span>
+                  </div>
+                </>
               )}
             </div>
           )}
