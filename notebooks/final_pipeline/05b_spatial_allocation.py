@@ -245,23 +245,6 @@ centroids_sdf.show(5, truncate=False)
 centroids_sdf.createOrReplaceTempView("state_centroids_tmp")
 facilities_sdf.createOrReplaceTempView("screening_facilities_tmp")
 
-distances_sdf = spark.sql(f"""
-SELECT
-    c.state,
-    c.longitude,
-    c.latitude,
-    c.h3_index,
-    MIN(h3_distance(c.h3_index, f.h3_index)) AS nearest_facility_dist_h3,
-    FIRST(f.facility_name) OVER (
-        PARTITION BY c.state
-        ORDER BY h3_distance(c.h3_index, f.h3_index) ASC
-    ) AS nearest_facility_name
-FROM state_centroids_tmp c
-CROSS JOIN screening_facilities_tmp f
-GROUP BY c.state, c.longitude, c.latitude, c.h3_index
-""")
-
-# Simplified version without window (spark agg is cleaner for min)
 distances_sdf = spark.sql("""
 SELECT
     c.state,
