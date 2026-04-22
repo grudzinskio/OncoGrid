@@ -14,7 +14,9 @@
 #      State centroid coordinates are used as a fallback when geocoding fails.
 #
 #   2. CDC Social Vulnerability Index (SVI) 2022 → svi_tracts (Delta table)
-#      Downloads the national SVI 2022 census tract CSV (~74 k tracts) from CDC.
+#      Downloads the national SVI 2022 census tract Parquet from Source Cooperative
+#      (mirrors the official CDC/ATSDR SVI 2022 release; CDC no longer exposes a
+#      static direct CSV URL — the download portal is JavaScript-driven).
 #      Keeps FIPS, LATITUDE, LONGITUDE, RPL_THEMES (0–1 composite vulnerability
 #      score), E_TOTPOP, STATE, ST_ABBR, COUNTY, LOCATION.
 #      Tracts where RPL_THEMES = -999 (data suppressed) are dropped.
@@ -30,9 +32,10 @@
 # Compute  : Databricks Serverless
 #
 # External APIs (all free, no authentication required):
-#   NPI Registry   https://npiregistry.cms.hhs.gov/api/?version=2.1
+#   NPI Registry    https://npiregistry.cms.hhs.gov/api/?version=2.1
 #   Census Geocoder https://geocoding.geo.census.gov/geocoder/locations/addressbatch
-#   CDC SVI 2022    https://svi.cdc.gov/Documents/Data/2022/csv/SVI_2022_US.csv
+#   SVI 2022 mirror https://source.coop/cboettig/social-vulnerability/2022/SVI2022_US_tract.parquet
+#     (CDC discontinued static CSV URLs; Source Cooperative mirrors the same data)
 
 # COMMAND ----------
 
@@ -40,6 +43,7 @@
 
 # COMMAND ----------
 
+import csv
 import io
 import time
 import logging
@@ -59,7 +63,7 @@ SVI_TABLE        = f"{CATALOG}.{SCHEMA}.svi_tracts"
 
 NPI_API_BASE  = "https://npiregistry.cms.hhs.gov/api/"
 GEOCODER_URL  = "https://geocoding.geo.census.gov/geocoder/locations/addressbatch"
-SVI_CSV_URL   = "https://svi.cdc.gov/Documents/Data/2022/csv/SVI_2022_US.csv"
+SVI_PARQUET_URL = "https://source.coop/cboettig/social-vulnerability/2022/SVI2022_US_tract.parquet"
 
 # Taxonomy codes to keep (filter applied after fetch since API does substring search)
 TARGET_TAXONOMY_CODES = {"207RX0202X", "207RN0300X"}
@@ -188,18 +192,27 @@ def _extract_npi_record(result: dict) -> dict | None:
     basic      = result.get("basic", {})
     enum_type  = basic.get("enumeration_type", "")
     if "NPI-2" in enum_type:
-        # Organization NPI
         name = (basic.get("organization_name") or "").strip()
     else:
-        # Individual NPI — build a readable name
-        first = (basic.get("first_name") or "").strip()
+        # Individual provider — try multiple name field combinations
         last  = (basic.get("last_name")  or "").strip()
+        first = (basic.get("first_name") or "").strip()
         cred  = (basic.get("credential") or "").strip()
-        name  = f"Dr. {first} {last}".strip()
-        if cred:
-            name += f", {cred}"
+        if last:
+            parts = [p for p in [first, last] if p]
+            name  = "Dr. " + " ".join(parts)
+            if cred:
+                name += f", {cred}"
+        else:
+            # Authorized-official fields (sometimes populated when basic is empty)
+            ao_last  = (basic.get("authorized_official_last_name")  or "").strip()
+            ao_first = (basic.get("authorized_official_first_name") or "").strip()
+            if ao_last:
+                name = "Dr. " + " ".join(p for p in [ao_first, ao_last] if p)
+            else:
+                name = ""
     if not name:
-        name = f"NPI-{result.get('number', 'unknown')}"
+        name = f"Oncology Provider {result.get('number', 'unknown')}"
 
     return {
         "npi":           str(result.get("number", "")),
@@ -290,15 +303,17 @@ def _geocode_batch_chunk(chunk_records: list[dict]) -> dict[str, tuple[float, fl
         )
         resp.raise_for_status()
 
-        # Response CSV columns:
-        # Input_ID, Input_Address, Match, Match_Type, Out_Address, Coordinates, Tiger_Line_ID, Tiger_Side
-        for line in resp.text.strip().split("\n"):
-            parts = line.split(",")
-            if len(parts) < 6:
+        # Response columns (RFC-4180 CSV — must use csv.reader; address fields
+        # contain commas that break naive line.split(",") column indexing):
+        # Unique_ID, Input_Address, Match, Match_Type, Out_Address, Coordinates,
+        # Tiger_Line_ID, Tiger_Side
+        reader = csv.reader(io.StringIO(resp.text))
+        for row in reader:
+            if len(row) < 6:
                 continue
-            npi_id = parts[0].strip()
-            match  = parts[2].strip()   # "Match", "Tie", or "No_Match"
-            coords = parts[5].strip()   # "lon,lat" when matched
+            npi_id = row[0].strip()
+            match  = row[2].strip()   # "Match", "Tie", or "No_Match"
+            coords = row[5].strip()   # "lon,lat" when matched
             if match in ("Match", "Tie") and coords:
                 try:
                     lon_s, lat_s = coords.split(",")
@@ -401,33 +416,40 @@ spark.table(FACILITIES_TABLE).show(10, truncate=False)
 # MAGIC %md
 # MAGIC ## 4. Download CDC SVI 2022 → `svi_tracts`
 # MAGIC
-# MAGIC The CDC Social Vulnerability Index 2022 national CSV contains one row per
+# MAGIC The CDC Social Vulnerability Index 2022 national dataset contains one row per
 # MAGIC US census tract (~74 k tracts). RPL_THEMES is the composite percentile rank
 # MAGIC across all 16 vulnerability indicators (0 = least vulnerable, 1 = most
 # MAGIC vulnerable). Values of -999 indicate suppressed data and are excluded.
 # MAGIC
-# MAGIC Source: https://www.atsdr.cdc.gov/placeandhealth/svi/data_documentation_download.html
+# MAGIC Source: Source Cooperative mirror of CDC/ATSDR SVI 2022
+# MAGIC   https://source.coop/cboettig/social-vulnerability/2022/SVI2022_US_tract.parquet
+# MAGIC (CDC discontinued static direct CSV URLs; data is identical to the official release)
 
 # COMMAND ----------
 
-print(f"Downloading SVI 2022 national CSV from CDC...")
-print(f"URL: {SVI_CSV_URL}")
+print(f"Downloading SVI 2022 census tract data (Parquet)...")
+print(f"URL: {SVI_PARQUET_URL}")
 
 try:
-    resp = requests.get(SVI_CSV_URL, timeout=180, stream=True)
+    resp = requests.get(SVI_PARQUET_URL, timeout=300, stream=True)
     resp.raise_for_status()
-    svi_raw = pd.read_csv(io.BytesIO(resp.content), dtype={"FIPS": str}, low_memory=False)
+    svi_raw = pd.read_parquet(io.BytesIO(resp.content))
     print(f"Downloaded {len(svi_raw):,} rows, {len(svi_raw.columns)} columns")
 except Exception as exc:
     raise RuntimeError(
-        f"Failed to download SVI CSV.\n"
-        f"URL: {SVI_CSV_URL}\n"
+        f"Failed to download SVI Parquet.\n"
+        f"URL: {SVI_PARQUET_URL}\n"
         f"Error: {exc}\n\n"
-        f"If the CDC URL has changed, check:\n"
-        f"https://www.atsdr.cdc.gov/placeandhealth/svi/data_documentation_download.html"
+        f"Alternative: download manually from\n"
+        f"https://svi.cdc.gov/dataDownloads/data-download.html\n"
+        f"(select 2022, Census Tracts, United States, CSV) and upload to DBFS."
     )
 
 # COMMAND ----------
+
+# Column names in the parquet may be uppercase (matching CDC CSV) or lowercase.
+# Normalise to uppercase for consistent lookup, then lowercase at the end.
+svi_raw.columns = [c.upper() for c in svi_raw.columns]
 
 SVI_KEEP_COLS = [
     "FIPS", "LATITUDE", "LONGITUDE", "RPL_THEMES",
@@ -436,14 +458,15 @@ SVI_KEEP_COLS = [
 
 missing = [c for c in SVI_KEEP_COLS if c not in svi_raw.columns]
 if missing:
-    print(f"Available columns: {list(svi_raw.columns)}")
-    raise ValueError(f"SVI CSV is missing expected columns: {missing}")
+    print(f"Available columns (first 30): {list(svi_raw.columns)[:30]}")
+    raise ValueError(f"SVI data is missing expected columns: {missing}")
 
 svi_pd = svi_raw[SVI_KEEP_COLS].copy()
 
 # Filter suppressed tracts (RPL_THEMES = -999 means no data available)
+svi_pd["RPL_THEMES"] = pd.to_numeric(svi_pd["RPL_THEMES"], errors="coerce")
 before = len(svi_pd)
-svi_pd = svi_pd[svi_pd["RPL_THEMES"].astype(float) != -999.0].reset_index(drop=True)
+svi_pd = svi_pd[svi_pd["RPL_THEMES"] != -999.0].reset_index(drop=True)
 suppressed = before - len(svi_pd)
 print(f"\nSVI filtering:")
 print(f"  Total tracts      : {before:,}")
