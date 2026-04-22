@@ -8,6 +8,7 @@ import ResourcePlanner from './components/ResourcePlanner'
 import ForecastView from './components/ForecastView'
 import { type NavView } from './components/LeftNav'
 import { fetchStateOverview, type OverviewResponse } from './api/overview'
+import { type AllocatedSite, type FacilityLocation } from './api/simulations'
 
 export default function App() {
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
@@ -20,6 +21,13 @@ export default function App() {
   const [rightPanelOpen, setRightPanelOpen] = useState(false)
   const [stateOverview, setStateOverview] = useState<OverviewResponse | null>(null)
   const [overviewLoading, setOverviewLoading] = useState(false)
+  const [allocatedSites, setAllocatedSites] = useState<AllocatedSite[]>([])
+  const [facilityLocations, setFacilityLocations] = useState<FacilityLocation[]>([])
+
+  const handleSimulationResult = useCallback((sites: AllocatedSite[], facilities: FacilityLocation[]) => {
+    setAllocatedSites(sites)
+    setFacilityLocations(facilities)
+  }, [])
 
   useEffect(() => {
     localStorage.setItem('frontend-theme', theme)
@@ -118,7 +126,13 @@ export default function App() {
       {/* Map — always mounted, hidden when another view is active */}
       <div className={`absolute inset-0 ${activeView === 'map' || activeView === 'cohorts' ? 'block' : 'hidden'}`}>
         <div className={`absolute inset-0 ${activeView === 'cohorts' ? 'invisible' : 'visible'}`}>
-          <USMap selectedState={selectedState} onStateClick={handleStateClick} theme={theme} />
+          <USMap
+            selectedState={selectedState}
+            onStateClick={handleStateClick}
+            theme={theme}
+            allocatedSites={allocatedSites}
+            facilityLocations={facilityLocations}
+          />
         </div>
       </div>
 
@@ -143,7 +157,7 @@ export default function App() {
       {/* Resource Planner */}
       {activeView === 'planner' && (
         <div className={`absolute inset-0 overflow-auto panel-scroll ${theme === 'dark' ? 'bg-surface-1' : 'bg-slate-100'}`}>
-          <ResourcePlanner theme={theme} />
+          <ResourcePlanner theme={theme} onSimulationResult={handleSimulationResult} />
         </div>
       )}
 

@@ -1,4 +1,4 @@
-# OncoGrid AI
+﻿# OncoGrid AI
 ## Population Health Management Intelligence System
 
 **Team**: Defibrillating Databricks
@@ -64,13 +64,16 @@ CDC Cancer Data (1M+ rows, 1999–2016)
                         VOLUME_ONLY       — high volume, model not flagged
                         STANDARD          — neither signal
                                 │
-                    ┌───────────┴───────────┐
-                    ▼                       ▼
-          [ OncoGrid AI App ]     [ OncoGrid AI Agent ]
-          FastAPI + React 18      LangGraph · Llama 3.3 70B
-          TypeScript + deck.gl    UC Function tool
-          4 views: Map, Cohorts,  → cancer_models.oncogrid_agent
-          Planner, Forecast
+              ┌─────────────────┼──────────────────────┐
+              ▼                 ▼                       ▼
+  [ Spatial Allocation ]  [ OncoGrid AI App ]  [ OncoGrid AI Agent ]
+  05b_spatial_allocation  FastAPI + React 18   LangGraph · Llama 3.3 70B
+  H3 indexing (res 4)     TypeScript + deck.gl UC Function tool
+  screening_facilities    5 views: Map,        → cancer_models.oncogrid_agent
+  candidate_allocation_   Cohorts, Planner,
+    sites (Delta)         Simulator, Forecast
+  oncogrid_allocation_
+    view (SQL VIEW)
 ```
 
 ---
@@ -103,6 +106,8 @@ flowchart TB
   intel04[04_intelligence_view]
   corr04b[04b_correlation_analysis]
   views[oncogrid_query_view]
+  spatial05b[05b_spatial_allocation]
+  allocView[oncogrid_allocation_view]
   agent05[05_oncogrid_agent]
   consumers[SQL_Warehouse_FastAPI]
 
@@ -119,9 +124,12 @@ flowchart TB
   scored --> intel04
   intel04 --> corr04b
   corr04b --> views
+  views --> spatial05b
   views --> consumers
   views --> agent05
+  spatial05b --> allocView
   agent05 --> consumers
+  allocView --> consumers
 ```
 
 ### Orchestration pattern
@@ -170,6 +178,7 @@ How numeric **forecast outputs** become **machines needed** is documented in **[
 | 04 | [`notebooks/final_pipeline/04_intelligence_view.py`](notebooks/final_pipeline/04_intelligence_view.py) | `intelligence_view`, `oncogrid_query_view` | ✓ Done |
 | 04b | [`notebooks/final_pipeline/04b_correlation_analysis.py`](notebooks/final_pipeline/04b_correlation_analysis.py) | `correlation_metrics` (Pearson + Spearman over intelligence features) | ✓ Added |
 | 05 | [`notebooks/final_pipeline/05_oncogrid_agent.py`](notebooks/final_pipeline/05_oncogrid_agent.py) | `query_intelligence_view` (UC function), `cancer_models.oncogrid_agent` | To run |
+| 05b | [`notebooks/final_pipeline/05b_spatial_allocation.py`](notebooks/final_pipeline/05b_spatial_allocation.py) | `screening_facilities`, `candidate_allocation_sites`, `oncogrid_allocation_view` — H3 spatial layer for What-If simulator | ✓ Added |
 | App | [`app/`](app/) | OncoGrid AI web app — FastAPI + React + deck.gl | ✓ Done |
 
 ### Repository map (stages)
@@ -222,9 +231,9 @@ A full-stack operational intelligence dashboard that surfaces both model layers 
 | `GET /geo-info/overview` | K-Means cluster summaries from `state_cluster_assignments` |
 | `GET /geo-info/assignments` | All state → cluster assignments + feature vectors |
 | `GET /geo-info/assignments/{state}` | Single-state cluster assignment |
+| `POST /simulations/allocate` | What-If spatial optimizer: accepts `{w_vol, w_disp, w_dist, n_sites, total_machines}`, queries `oncogrid_allocation_view`, normalizes Z components, returns top-N `AllocatedSite` objects each with a `machines_allocated` count that sums exactly to `total_machines` |
+| `GET /simulations/facilities` | All seeded NCI screening facility locations for map overlay |
 | `GET /health` | Liveness check |
-
-**Note:** [`app/backend/routers/simulations.py`](app/backend/routers/simulations.py) is registered but defines **no routes** yet (placeholder router)—see **[What-If intervention simulator](#team-backlog-2026-ideas)** in the team backlog for the intended product tie-in.
 
 ### Frontend TODO (backend vs UI)
 
@@ -239,7 +248,7 @@ Inventory of what the React app ([`app/frontend/src`](app/frontend/src)) **does*
 | Forecast chart | `GET /forecasting/filters`, `GET /forecasting/series` | Used — [`ForecastView.tsx`](app/frontend/src/components/ForecastView.tsx) |
 | **Multi-state forecast compare** | `GET /forecasting/compare` | **Not used** — no `fetch` in frontend; add a compare mode or remove/document-only |
 | **K-Means / geo clustering** | `GET /geo-info/overview`, `assignments`, `assignments/{state}` | **Not used** — trained in [`train_clustering_models.ipynb`](notebooks/ml/train_clustering_models.ipynb) but **no map tint, legend, or panel** consumes cluster IDs |
-| **Simulations API** | Router only ([`simulations.py`](app/backend/routers/simulations.py)) | **Not used** — stub; planned **What-If simulator** — see **[Team backlog](#team-backlog-2026-ideas)** |
+| **Simulations API** | `POST /simulations/allocate`, `GET /simulations/facilities` ([`simulations.py`](app/backend/routers/simulations.py)) | **Active** — What-If simulator panel in [`ResourcePlanner.tsx`](app/frontend/src/components/ResourcePlanner.tsx); results reflected as two new deck.gl layers on [`USMap.tsx`](app/frontend/src/components/USMap.tsx) |
 | Configurable throughput (e.g. patients/machine) | — | **Not exposed** — `3000` is fixed in SQL ([`overview.py`](app/backend/routers/overview.py)); UI cannot edit |
 
 **Nice-to-have front-end improvements** (not separate APIs): deep-link **Planner**/**Forecast** with pre-selected state from map; surface **population** / **forecasted rate** on StatePanel KPIs beyond what’s in the table; optional **OpenAPI `/docs`** link in dev builds.
@@ -251,11 +260,23 @@ Inventory of what the React app ([`app/frontend/src`](app/frontend/src)) **does*
 **View 1 — Map**
 Full-screen deck.gl choropleth over US state boundaries (TopoJSON → GeoJson conversion client-side). States are colored on a green→yellow→red gradient by **GBC model high-risk cohort count** (`predicted_high_risk = 1`), normalized to the actual data range. Clicking a state flies to zoom 5 / pitch 40 and opens the right panel.
 
+After running the What-If simulator (View 3), two additional deck.gl point layers appear on top of the choropleth:
+- **Facilities layer** (`ScatterplotLayer` id `facilities`) — blue dots at each of the ~50 NCI-designated cancer center coordinates from `screening_facilities`. Dot size is fixed; appears as soon as simulation results arrive.
+- **Allocated machines layer** (`ScatterplotLayer` id `allocated-machines`) — amber-to-red gradient dots at each selected state centroid. Dot radius scales with `machines_allocated` (the per-state integer share of the requested fleet). A map legend section ("Simulator Overlay") appears dynamically when either layer has data.
+
 **View 2 — Cohort Drill-Down**
 Triggered by clicking a cancer site in the right panel. Shows all State × Race × Gender cohorts for that cancer site. Sortable table with risk probability pills (red >75%, orange 50–75%, green <50%) and priority badges. Alert banner appears if any HIGH_PRIORITY cohort exists.
 
 **View 3 — Resource Planner**
 State selector + editable "Machines Available" column. **Machines needed** comes from the macro forecast: incidence **rate** → × state **population** → ÷ **3,000** people per machine (planning assumption). Computes gap (Machines Needed − Available) per cancer site in real time. Red text for negative gap (deficit), green for surplus. CSV export. Details: **[Capacity planning](#capacity-planning-forecast-rates-patients-machines)**.
+
+Below the gap table, the **What-If Intervention Simulator** panel lets planners adjust three weight sliders and allocate a machine fleet across states:
+- **Volume weight (W_vol)** — slider 0–100%; drives how much the macro forecast burden (`avg_forecasted_incidence_rate`) influences site selection.
+- **Disparity weight (W_disp)** — slider 0–100%; drives how much the GBC micro disparity score (`avg(high_risk_probability)` per state) influences site selection.
+- **Distance weight (W_dist)** — slider 0–100%; drives how much geographic isolation from existing NCI facilities (H3 grid distance) influences site selection.
+- **Top N States** and **Total Machines to Allocate** number inputs.
+- **Run Simulation** calls `POST /simulations/allocate`; the results table shows each state's rank, composite score, per-component Z values, H3 distance to nearest facility, and — critically — **`machines_allocated`**: the exact integer count assigned to that state, derived by distributing `total_machines` proportionally to scores with remainder correction so the column always sums to the entered total.
+- On success, `onSimulationResult` fires upward to `App.tsx`, which updates `allocatedSites` and `facilityLocations` state and passes them to `USMap.tsx` to render the two overlay layers.
 
 **View 4 — Forecast**
 State + Cancer Site + Gender dropdowns populated from `/forecasting/filters`. Recharts ComposedChart showing historical (solid blue) and forecast (dashed red) series with shaded 95% confidence interval. Model badge (Prophet / Auto-ARIMA / Log-Linear) and MAE shown below the chart.
@@ -360,12 +381,15 @@ Delta is the **handoff format** between stages:
 | `demographic_risk_profiles_raw` | 11,254 | Cohort M/I ratios + 25% high-risk flag | `01_sdp_data_prep.py` |
 | `demographic_risk_profiles_scored` | 11,254 | GBC risk predictions per cohort | `03_pycaret_production` |
 | `intelligence_view` | 11,254 | Micro + Macro joined, priority labels | `04_intelligence_view` |
+| `screening_facilities` | ~50 | NCI-designated cancer center coordinates (lat, lon, H3 index at res 4) | `05b_spatial_allocation` |
+| `candidate_allocation_sites` | 51 | State centroid coordinates + H3 index + nearest facility H3 distance + raw Z components (Z_vol, Z_disp) | `05b_spatial_allocation` |
 
 ### Views — `defibrillating_databricks.cancer_data`
 
 | View | Description | Source |
 |---|---|---|
 | `oncogrid_query_view` | Decoupled query layer over `intelligence_view`. Redefine here to add hospital data without touching agent code. | `04_intelligence_view` |
+| `oncogrid_allocation_view` | Spatial allocation query layer for the What-If simulator. One row per US state: `longitude`, `latitude`, `h3_index` (H3 resolution 4), `nearest_facility_dist_h3`, `z_vol_raw`, `z_disp_raw`. Backend normalizes and applies W weights dynamically at request time. | `05b_spatial_allocation` |
 
 ### Functions — `defibrillating_databricks.cancer_data`
 
@@ -423,6 +447,29 @@ Items below are **future** enhancements. **Forecast → patients → machines** 
 | Conversation memory | Persist multi-turn chat history | **Databricks Lakebase** (managed PostgreSQL) |
 | **Databricks Asset Bundles (DABs)** | Declaratively package **data prep**, **ML training**, and **inference refresh** (job DAGs, notebook paths, UC permissions) for **dev / staging / prod** | **Databricks Asset Bundles** (`databricks.yml` + bundle deploy); aligns notebooks under `notebooks/` with CI/CD |
 
+### Shipped: What-If Intervention Simulator
+
+The spatial allocation simulator is now active across the full stack. It connects the macro forecast volume signal, the micro GBC disparity signal, and a new geographic distance signal into one interactive optimization loop that complements the static Resource Planner.
+
+**Allocation scoring formula:**
+
+```
+Score = (W_vol × Z_vol) + (W_disp × Z_disp) + (W_dist × Z_dist)
+```
+
+| Term | Source | Meaning |
+|---|---|---|
+| `W_vol`, `W_disp`, `W_dist` | User-supplied sliders (0–100% each) | Dynamic weights; independent, not forced to sum to 1 |
+| `Z_vol` | Min-max normalized `AVG(avg_forecasted_incidence_rate)` per state | Macro forecast burden signal |
+| `Z_disp` | Min-max normalized `AVG(high_risk_probability)` per state (specific demographic cohorts only) | GBC micro disparity signal |
+| `Z_dist` | `1 - normalized(nearest_facility_dist_h3)` — inverted so states *farther* from existing NCI centers score higher | Geographic isolation signal |
+
+**Implementation:**
+- [
+otebooks/final_pipeline/05b_spatial_allocation.py](notebooks/final_pipeline/05b_spatial_allocation.py) seeds `screening_facilities` (~50 NCI centers) and `candidate_allocation_sites` (50 state centroids), both H3-indexed at resolution 4. `h3_distance` cross-join computes nearest-facility distances. `oncogrid_allocation_view` exposes the raw Z components.
+- [pp/backend/routers/simulations.py](app/backend/routers/simulations.py) — `POST /simulations/allocate` queries the view, normalizes Z columns in pandas, applies weights, distributes `total_machines` proportionally to score (floor + remainder correction so the integer counts always sum exactly to the requested total), and returns ranked `AllocatedSite` objects.
+- [pp/frontend/src/components/ResourcePlanner.tsx](app/frontend/src/components/ResourcePlanner.tsx) — What-If simulator panel with three weight sliders, fleet size input, Run Simulation button, and a results table showing each state's rank, score, Z components, H3 distance to nearest facility, and **exact `machines_allocated` count** per state.
+- [pp/frontend/src/components/USMap.tsx](app/frontend/src/components/USMap.tsx) — two new `ScatterplotLayer`s: blue dots for NCI facility locations; amber-to-red dots for allocated machine sites sized by `machines_allocated`.
 ### Team backlog (2026 ideas)
 
 Broader product, data, and economics ideas—complement the Databricks-focused tables above.
@@ -432,7 +479,6 @@ Broader product, data, and economics ideas—complement the Databricks-focused t
 | **Social & economic context** | Ingest **CDC Social Vulnerability Index (SVI)** and/or **Census / ACS** fields (e.g. median income, **vehicle access**, **broadband**) at **state or county** grain and join to cohort or geography keys. | Moves narratives from *“Black women in Tennessee have higher mortality”* toward *“This cohort overlaps high SVI / low vehicle access—barriers to the nearest screening sites.”* May require **facility location data** (e.g. HRSA, NCI, or hospital feeds) to phrase *“3 nearest screening centers”* literally. |
 | **Cohort explainability (UI)** | In **Cohort Drill-Down**, add a **tooltip, expandable row, or column** for “why flagged”—human-readable rationale tied to the model. | Options: **SHAP** / permutation importance on the trained GBC, PyCaret **`interpret_model`**, or template text from top categorical splits (`state`, `cancer_site`, `race`, `gender`). Expose via **`/api/cohorts`** enrichment or precomputed columns in the view. |
 | **Financial reasoning** | Model **estimated cost of deploying screening capacity** (capital + operating per unit or per site-year) **vs.** **downstream cost of late-stage care** (order-of-magnitude literature or payer-specific tables). | Add a **governed assumptions table** in UC (ranges + citations) and optional **API or planner column** (e.g. “avoided late-stage spend proxy”). Requires **clear disclaimers**: planning / education only, **not** clinical or financial advice. |
-| **What-If intervention simulator** | Flesh out the stub **[`simulations.py`](app/backend/routers/simulations.py)** router: users adjust levers (e.g. *“add 3 mobile screening units”*, shift capacity by cancer site or region) and see **updated** indicators—forecasted burden proxies, **M/I or gap scenarios**, and **estimated lives or cost impact** vs. baseline. | Connects **macro forecast**, **micro risk**, and the **Financial reasoning** row into one interactive loop; complements the static Resource Planner with **counterfactual** runs. Frontend: dedicated panel or wizard calling `POST /simulations/...` (TBD). |
 | **Hospital value & “how we make money”** | Articulate **value capture**: fewer advanced diagnoses, better capacity planning, grant reporting, **shared savings / ACO**-style quality metrics, or **payer contracts**. | Primarily **GTM / product strategy** and customer discovery; the app can later surface **KPIs** (e.g. NPV of avoided cases) once cost modules exist. |
 
 ---
@@ -451,4 +497,5 @@ The technical pivot is a feature, not a limitation — it demonstrates that the 
 
 ---
 
-*Last updated: April 2, 2026 — lakehouse pipeline documented; `notebooks/ml` + Delta + capacity math; team backlog (SVI, explainability, DABs, economics, What-If simulator); app live; 2,804 high-risk cohorts scored*
+*Last updated: April 21, 2026 — What-If intervention simulator shipped: `05b_spatial_allocation.py` (H3 indexing, `screening_facilities`, `candidate_allocation_sites`, `oncogrid_allocation_view`); `POST /simulations/allocate` + `GET /simulations/facilities` endpoints; `ResourcePlanner.tsx` simulator panel with weight sliders and per-state `machines_allocated` counts; two new deck.gl `ScatterplotLayer`s on `USMap.tsx`; `project.md` fully updated*
+

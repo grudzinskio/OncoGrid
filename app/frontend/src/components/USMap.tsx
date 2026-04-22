@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import MapGL from 'react-map-gl/maplibre'
 import { DeckGL } from '@deck.gl/react'
-import { GeoJsonLayer } from '@deck.gl/layers'
+import { GeoJsonLayer, ScatterplotLayer } from '@deck.gl/layers'
 import type { PickingInfo } from '@deck.gl/core'
 import * as topojson from 'topojson-client'
 import type { GeometryObject, Topology } from 'topojson-specification'
@@ -11,6 +11,7 @@ import { MAP_STYLE, MAP_STYLE_LIGHT, PRIORITY_COLORS, type Priority } from '../t
 import Button from './shared/Button'
 import { cn } from '../utils/cn'
 import { fetchAllStatesOverview, type StateSummary } from '../api/overview'
+import type { AllocatedSite, FacilityLocation } from '../api/simulations'
 
 /** Returns the bounding-box centroid [lon, lat] of any GeoJSON polygon feature. */
 function getFeatureCentroid(feature: Feature): [number, number] {
@@ -83,13 +84,24 @@ interface USMapProps {
   selectedState: string | null
   onStateClick: (state: string) => void
   theme: 'dark' | 'light'
+  allocatedSites?: AllocatedSite[]
+  facilityLocations?: FacilityLocation[]
+}
+
+/** Score [0,1] → amber (#f59e0b) to red (#dc2626) RGBA */
+function scoreToColor(score: number): [number, number, number, number] {
+  const t = Math.max(0, Math.min(1, score))
+  const r = Math.round(245 + (220 - 245) * t)
+  const g = Math.round(158 + (38  - 158) * t)
+  const b = Math.round(11  + (38  - 11)  * t)
+  return [r, g, b, 220]
 }
 
 const INITIAL_VIEW = { longitude: -98.5, latitude: 39.5, zoom: 3.5, pitch: 0, bearing: 0 }
 
 type MapMetric = 'highPriority' | 'machines' | 'worstPriority'
 
-export default function USMap({ selectedState, onStateClick, theme }: USMapProps) {
+export default function USMap({ selectedState, onStateClick, theme, allocatedSites = [], facilityLocations = [] }: USMapProps) {
   const isDark = theme === 'dark'
   const [geoData, setGeoData] = useState<FeatureCollection | null>(null)
   const [stateSummaries, setStateSummaries] = useState<globalThis.Map<string, StateSummary>>(new globalThis.Map())
@@ -242,6 +254,38 @@ export default function USMap({ selectedState, onStateClick, theme }: USMapProps
           onHover: handleHover,
           onClick: handleClick,
         }),
+
+        // Baseline NCI facility locations (blue dots)
+        new ScatterplotLayer<FacilityLocation>({
+          id: 'facilities',
+          data: facilityLocations,
+          getPosition: (d: FacilityLocation) => [d.longitude, d.latitude],
+          getFillColor: [59, 130, 246, 200],
+          getLineColor: [255, 255, 255, 180],
+          stroked: true,
+          lineWidthMinPixels: 1,
+          getRadius: 25000,
+          radiusMinPixels: 5,
+          radiusMaxPixels: 14,
+          pickable: true,
+          updateTriggers: { data: [facilityLocations] },
+        }),
+
+        // Dynamically allocated machine sites (amber → red, sized by count)
+        new ScatterplotLayer<AllocatedSite>({
+          id: 'allocated-machines',
+          data: allocatedSites,
+          getPosition: (d: AllocatedSite) => [d.longitude, d.latitude],
+          getFillColor: (d: AllocatedSite) => scoreToColor(d.score),
+          getLineColor: [255, 255, 255, 200],
+          stroked: true,
+          lineWidthMinPixels: 1.5,
+          getRadius: (d: AllocatedSite) => Math.max(50000, d.machines_allocated * 8000),
+          radiusMinPixels: 8,
+          radiusMaxPixels: 40,
+          pickable: true,
+          updateTriggers: { data: [allocatedSites], getFillColor: [allocatedSites], getRadius: [allocatedSites] },
+        }),
       ]
     : []
 
@@ -390,6 +434,27 @@ export default function USMap({ selectedState, onStateClick, theme }: USMapProps
             <span className={`inline-block w-3 h-3 rounded-sm shrink-0 ${isDark ? 'bg-slate-700' : 'bg-slate-400'}`} />
             <span>No data in model</span>
           </div>
+
+          {/* Simulation overlay legend — shown only when results exist */}
+          {(facilityLocations.length > 0 || allocatedSites.length > 0) && (
+            <div className={`mt-2.5 pt-2 border-t text-[10px] ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
+              <div className={`font-bold uppercase tracking-widest mb-1.5 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                Simulator Overlay
+              </div>
+              {facilityLocations.length > 0 && (
+                <div className={`flex items-center gap-2 mb-1 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                  <span className="w-3 h-3 rounded-full shrink-0 bg-blue-500 border border-white" />
+                  <span>NCI facility ({facilityLocations.length})</span>
+                </div>
+              )}
+              {allocatedSites.length > 0 && (
+                <div className={`flex items-center gap-2 ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                  <span className="w-3 h-3 rounded-full shrink-0 border border-white" style={{ background: 'linear-gradient(135deg, #f59e0b, #dc2626)' }} />
+                  <span>Allocated site · dot size = machines</span>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 

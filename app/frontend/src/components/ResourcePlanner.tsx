@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState, useMemo, useCallback } from 'react'
 import { fetchStateOverview, type OverviewRow } from '../api/overview'
 import { fetchStates } from '../api/states'
 import {
@@ -10,6 +10,12 @@ import Card from './shared/Card'
 import SectionHeader from './shared/SectionHeader'
 import { PRIORITY_COLORS, type Priority } from '../theme'
 import { cn } from '../utils/cn'
+import {
+  postAllocate,
+  type AllocatedSite,
+  type FacilityLocation,
+  type AllocationResponse,
+} from '../api/simulations'
 
 interface PlannerRow extends OverviewRow {
   machines_available: number
@@ -42,15 +48,46 @@ function exportCsv(rows: PlannerRow[], state: string) {
 
 interface ResourcePlannerProps {
   theme: 'dark' | 'light'
+  onSimulationResult?: (sites: AllocatedSite[], facilities: FacilityLocation[]) => void
 }
 
-export default function ResourcePlanner({ theme }: ResourcePlannerProps) {
+export default function ResourcePlanner({ theme, onSimulationResult }: ResourcePlannerProps) {
   const isDark = theme === 'dark'
   const [states, setStates] = useState<string[]>([])
   const [selectedState, setSelectedState] = useState('')
   const [rows, setRows] = useState<PlannerRow[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // ── What-If Simulator state ──────────────────────────────────────────────
+  const [simWVol,  setSimWVol]  = useState(0.33)
+  const [simWDisp, setSimWDisp] = useState(0.33)
+  const [simWDist, setSimWDist] = useState(0.34)
+  const [simNSites, setSimNSites] = useState(5)
+  const [simMachines, setSimMachines] = useState(10)
+  const [simLoading, setSimLoading] = useState(false)
+  const [simError,   setSimError]   = useState<string | null>(null)
+  const [simResults, setSimResults] = useState<AllocationResponse | null>(null)
+
+  const runSimulation = useCallback(async () => {
+    setSimLoading(true)
+    setSimError(null)
+    try {
+      const result = await postAllocate({
+        w_vol: simWVol,
+        w_disp: simWDisp,
+        w_dist: simWDist,
+        n_sites: simNSites,
+        total_machines: simMachines,
+      })
+      setSimResults(result)
+      onSimulationResult?.(result.sites, result.facilities)
+    } catch (e) {
+      setSimError(String(e))
+    } finally {
+      setSimLoading(false)
+    }
+  }, [simWVol, simWDisp, simWDist, simNSites, simMachines, onSimulationResult])
 
   useEffect(() => {
     fetchStates().then(d => {
@@ -287,6 +324,169 @@ export default function ResourcePlanner({ theme }: ResourcePlannerProps) {
                   )}
                 </tbody>
               </table>
+            </div>
+          </Card>
+
+          {/* ── What-If Intervention Simulator ─────────────────────────────── */}
+          <Card theme={theme} className="shrink-0 overflow-hidden">
+            <div className={cn('border-b px-4 py-3', isDark ? 'border-slate-800 bg-slate-900/70' : 'border-slate-200 bg-slate-50')}>
+              <SectionHeader
+                theme={theme}
+                title="What-If Intervention Simulator"
+                subtitle="Adjust weights to prioritize forecast volume, demographic disparity, or geographic distance from existing facilities. The optimizer allocates your machine fleet to the highest-need states."
+              />
+            </div>
+
+            <div className="p-4 flex flex-col gap-5">
+              {/* Weight sliders */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {([
+                  { key: 'w_vol',  label: 'Volume Weight',    subtitle: 'Z_vol — macro forecast burden', value: simWVol,  set: setSimWVol  },
+                  { key: 'w_disp', label: 'Disparity Weight', subtitle: 'Z_disp — GBC micro risk score',  value: simWDisp, set: setSimWDisp },
+                  { key: 'w_dist', label: 'Distance Weight',  subtitle: 'Z_dist — far from facilities',   value: simWDist, set: setSimWDist },
+                ] as const).map(({ key, label, subtitle, value, set }) => (
+                  <div key={key} className={cn('rounded-lg p-3 border', isDark ? 'border-slate-700 bg-slate-800/50' : 'border-slate-200 bg-white')}>
+                    <div className="flex justify-between items-baseline mb-1">
+                      <span className={cn('text-xs font-semibold', isDark ? 'text-slate-200' : 'text-slate-700')}>{label}</span>
+                      <span className={cn('text-sm font-bold tabular-nums font-mono', isDark ? 'text-white' : 'text-slate-900')}>{Math.round(value * 100)}%</span>
+                    </div>
+                    <div className={cn('text-[10px] mb-2', isDark ? 'text-slate-400' : 'text-slate-500')}>{subtitle}</div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.01}
+                      value={value}
+                      title={label}
+                      onChange={e => set(parseFloat(e.target.value))}
+                      className="w-full accent-blue-500 h-1.5 cursor-pointer"
+                    />
+                    <div className={cn('flex justify-between text-[9px] mt-0.5', isDark ? 'text-slate-500' : 'text-slate-400')}>
+                      <span>0%</span><span>50%</span><span>100%</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Inputs row */}
+              <div className="flex flex-wrap items-end gap-4">
+                <div>
+                  <label className={cn('block text-[10px] font-bold uppercase tracking-wider mb-1', isDark ? 'text-slate-400' : 'text-slate-500')}>
+                    Top N States
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={51}
+                    title="Number of top states to return"
+                    value={simNSites}
+                    onChange={e => setSimNSites(Math.max(1, parseInt(e.target.value) || 1))}
+                    className={cn(
+                      'w-20 text-sm px-2 py-1.5 rounded border focus:outline-none tabular-nums',
+                      isDark ? 'bg-slate-800 border-slate-600 text-white focus:border-blue-500'
+                             : 'bg-white border-slate-300 text-slate-900 focus:border-blue-500',
+                    )}
+                  />
+                </div>
+                <div>
+                  <label className={cn('block text-[10px] font-bold uppercase tracking-wider mb-1', isDark ? 'text-slate-400' : 'text-slate-500')}>
+                    Total Machines to Allocate
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    title="Total machines to distribute across selected states"
+                    value={simMachines}
+                    onChange={e => setSimMachines(Math.max(1, parseInt(e.target.value) || 1))}
+                    className={cn(
+                      'w-28 text-sm px-2 py-1.5 rounded border focus:outline-none tabular-nums',
+                      isDark ? 'bg-slate-800 border-slate-600 text-white focus:border-blue-500'
+                             : 'bg-white border-slate-300 text-slate-900 focus:border-blue-500',
+                    )}
+                  />
+                </div>
+                <button
+                  onClick={runSimulation}
+                  disabled={simLoading}
+                  className={cn(
+                    'px-5 py-2 rounded text-sm font-semibold transition-colors disabled:opacity-50',
+                    isDark
+                      ? 'bg-blue-600 hover:bg-blue-500 text-white'
+                      : 'bg-blue-600 hover:bg-blue-700 text-white',
+                  )}
+                >
+                  {simLoading ? 'Running…' : 'Run Simulation'}
+                </button>
+                {simResults && !simLoading && (
+                  <span className={cn('text-xs', isDark ? 'text-green-400' : 'text-green-600')}>
+                    {simResults.total_machines} machines distributed across {simResults.sites.length} states — map updated
+                  </span>
+                )}
+              </div>
+
+              {simError && (
+                <div className="text-red-400 text-xs px-1">{simError}</div>
+              )}
+
+              {/* Results table */}
+              {simResults && simResults.sites.length > 0 && (
+                <div className={cn('rounded-lg overflow-hidden border', isDark ? 'border-slate-700' : 'border-slate-200')}>
+                  <div className={cn('px-3 py-2 border-b', isDark ? 'border-slate-700 bg-slate-900/70' : 'border-slate-200 bg-slate-50')}>
+                    <span className={cn('text-[10px] font-bold uppercase tracking-widest', isDark ? 'text-slate-400' : 'text-slate-500')}>
+                      Allocation results — Score = ({Math.round(simWVol * 100)}% Vol) + ({Math.round(simWDisp * 100)}% Disp) + ({Math.round(simWDist * 100)}% Dist)
+                    </span>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead className={cn('border-b', isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200')}>
+                        <tr>
+                          {['Rank', 'State', 'Score', 'Z Vol', 'Z Disp', 'Z Dist', 'H3 Dist', 'Machines Allocated'].map(h => (
+                            <th key={h} className={cn('px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider whitespace-nowrap', isDark ? 'text-slate-400' : 'text-slate-600')}>
+                              {h}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {simResults.sites.map((site, i) => (
+                          <tr key={site.state} className={cn('border-b transition-colors', isDark ? 'border-slate-700/60 hover:bg-slate-800/50' : 'border-slate-100 hover:bg-slate-50')}>
+                            <td className={cn('px-3 py-2 text-xs font-mono font-bold', isDark ? 'text-slate-400' : 'text-slate-500')}>#{i + 1}</td>
+                            <td className={cn('px-3 py-2 text-xs font-semibold', isDark ? 'text-white' : 'text-slate-900')}>{site.state}</td>
+                            <td className={cn('px-3 py-2 text-xs tabular-nums font-mono', isDark ? 'text-amber-300' : 'text-amber-600')}>{site.score.toFixed(3)}</td>
+                            <td className={cn('px-3 py-2 text-xs tabular-nums font-mono', isDark ? 'text-sky-300' : 'text-sky-700')}>{(site.z_vol * 100).toFixed(0)}%</td>
+                            <td className={cn('px-3 py-2 text-xs tabular-nums font-mono', isDark ? 'text-purple-300' : 'text-purple-700')}>{(site.z_disp * 100).toFixed(0)}%</td>
+                            <td className={cn('px-3 py-2 text-xs tabular-nums font-mono', isDark ? 'text-green-300' : 'text-green-700')}>{(site.z_dist * 100).toFixed(0)}%</td>
+                            <td className={cn('px-3 py-2 text-xs tabular-nums font-mono', isDark ? 'text-slate-300' : 'text-slate-600')}>
+                              {site.nearest_facility_dist_h3 != null ? `${site.nearest_facility_dist_h3} cells` : '—'}
+                            </td>
+                            <td className="px-3 py-2">
+                              <span className={cn(
+                                'inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold tabular-nums',
+                                isDark ? 'bg-blue-600 text-white' : 'bg-blue-600 text-white',
+                              )}>
+                                {site.machines_allocated}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr className={cn('border-t', isDark ? 'border-slate-600 bg-slate-900/60' : 'border-slate-200 bg-slate-50')}>
+                          <td colSpan={7} className={cn('px-3 py-2 text-xs font-bold text-right', isDark ? 'text-slate-400' : 'text-slate-600')}>Total machines allocated</td>
+                          <td className="px-3 py-2">
+                            <span className={cn('inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold tabular-nums ring-2', isDark ? 'bg-blue-600 text-white ring-blue-400' : 'bg-blue-600 text-white ring-blue-400')}>
+                              {simResults.sites.reduce((s, x) => s + x.machines_allocated, 0)}
+                            </span>
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                  <div className={cn('px-3 py-2 text-[10px] border-t', isDark ? 'border-slate-700 text-slate-500' : 'border-slate-200 text-slate-500')}>
+                    Allocated machine counts are proportional to each state's composite score and always sum to the total you entered. Switch to the Map view to see facility and allocation layers.
+                  </div>
+                </div>
+              )}
             </div>
           </Card>
         </div>

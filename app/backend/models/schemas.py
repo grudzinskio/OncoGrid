@@ -149,3 +149,46 @@ class CohortsResponse(BaseModel):
     state: str
     cancer_site: str
     cohorts: list[CohortRow]
+
+
+# ---------------------------------------------------------------------------
+# Simulations — What-If spatial allocation
+# ---------------------------------------------------------------------------
+
+class AllocationRequest(BaseModel):
+    w_vol: float = 0.33
+    w_disp: float = 0.33
+    w_dist: float = 0.34
+    n_sites: int = 5
+    total_machines: int = 10
+    cancer_site: str | None = None
+
+
+class AllocatedSite(BaseModel):
+    state: str
+    longitude: float
+    latitude: float
+    h3_index: str
+    score: float
+    z_vol: float
+    z_disp: float
+    z_dist: float
+    z_vol_raw: float | None
+    z_disp_raw: float | None
+    nearest_facility_dist_h3: int | None
+    machines_allocated: int
+
+
+class FacilityLocation(BaseModel):
+    facility_name: str
+    state: str
+    longitude: float
+    latitude: float
+
+
+class AllocationResponse(BaseModel):
+    sites: list[AllocatedSite]
+    facilities: list[FacilityLocation]
+    weights: dict[str, float]
+    total_machines: int
+    n_requested: int
