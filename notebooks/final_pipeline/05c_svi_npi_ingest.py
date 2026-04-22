@@ -472,8 +472,7 @@ if "LATITUDE" not in svi_raw.columns or "LONGITUDE" not in svi_raw.columns:
     try:
         cen_resp = requests.get(CENTROID_URL, timeout=60)
         cen_resp.raise_for_status()
-        import io as _io
-        cen_df = pd.read_csv(_io.StringIO(cen_resp.text))
+        cen_df = pd.read_csv(io.BytesIO(cen_resp.content), encoding="utf-8-sig")
         cen_df.columns = [c.upper() for c in cen_df.columns]
         # Build 11-digit FIPS: STATEFP(2) + COUNTYFP(3) + TRACTCE(6)
         cen_df["FIPS"] = (
