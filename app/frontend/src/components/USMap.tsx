@@ -605,7 +605,7 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
                   {facilityLocations.length > 0 && (
                     <div className={`flex items-center gap-2 mt-2 text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                       <span className="w-2.5 h-2.5 rounded-full shrink-0 bg-blue-500 border border-white/60" />
-                      <span>Existing NCI center ({facilityLocations.length})</span>
+                      <span>Oncology facility — NPI registry ({facilityLocations.length})</span>
                     </div>
                   )}
                   <div className={`flex items-center gap-2 mt-1 text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>

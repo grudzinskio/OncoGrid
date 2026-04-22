@@ -347,7 +347,7 @@ export default function ResourcePlanner({ theme, onSimulationResult }: ResourceP
               <SectionHeader
                 theme={theme}
                 title="What-If Intervention Simulator"
-                subtitle="Adjust weights to prioritize forecast volume, demographic disparity, or geographic distance from existing facilities. The optimizer allocates your machine fleet to the highest-need states."
+                subtitle="Each state receives machines proportional to its model-computed cancer burden (incidence rate × population ÷ 3,000) — the same figure shown in the table above. Weights control where within each state machines land: prioritize CDC SVI vulnerability (Z Disp), distance from existing oncology facilities (Z Dist), or forecast volume (Z Vol)."
               />
             </div>
 
@@ -487,7 +487,7 @@ export default function ResourcePlanner({ theme, onSimulationResult }: ResourceP
                     </table>
                   </div>
                   <div className={cn('px-3 py-2 text-[10px] border-t', isDark ? 'border-slate-700 text-slate-500' : 'border-slate-200 text-slate-500')}>
-                    Each row is one machine placed at the highest-need census tract globally — ranked by CDC SVI vulnerability (Z Disp), distance from existing oncology facilities (Z Dist), and forecast burden (Z Vol). Switch to the Map view to see all sites.
+                    Each row is one machine. Machines are first divided across states by score proportion, then each state's allocation is placed at its highest-need census tracts (≥25 km apart). Switch to the Map view to see all sites.
                   </div>
                 </div>
               )}

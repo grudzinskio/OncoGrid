@@ -5,8 +5,8 @@
 # Purpose:
 #   Build the geographic layer needed by the What-If intervention simulator.
 #   Each US state centroid becomes a candidate allocation site, indexed via H3.
-#   ~50 real NCI-designated cancer screening center locations are seeded into
-#   a `screening_facilities` table and also H3-indexed.
+#   Real oncology facility locations (CMS NPI registry, ~265 providers) are
+#   read from the `screening_facilities` table populated by 05c_svi_npi_ingest.py.
 #
 #   The notebook then:
 #     1. Computes h3_distance from each state centroid to every facility and
@@ -165,7 +165,7 @@ centroids_sdf.show(5, truncate=False)
 # MAGIC
 # MAGIC Cross-join state centroids × screening facilities, compute Haversine
 # MAGIC great-circle distance in km for every pair, then collapse to the minimum
-# MAGIC per state. The cross-join is small (51 × 50 = 2,550 pairs) so it is safe.
+# MAGIC per state. The cross-join is small (51 × ~265 ≈ 13,500 pairs) so it is safe.
 # MAGIC
 # MAGIC Haversine is used instead of h3_distance because h3_distance is undefined
 # MAGIC when two cells span an icosahedral pentagon boundary (hits Alaska / Hawaii
@@ -292,7 +292,7 @@ Raw Z components (un-normalized) for the scoring formula:
   Score = (W_vol × Z_vol) + (W_disp × Z_disp) + (W_dist × Z_dist)
 
 nearest_facility_dist_km: Haversine great-circle distance (km) from state
-centroid to the nearest NCI screening facility. Used to compute Z_dist.
+centroid to the nearest CMS NPI oncology facility. Used to compute Z_dist.
 Haversine is used instead of h3_distance to avoid undefined-distance errors
 for Alaska/Hawaii vs contiguous-US cells (H3 pentagon boundary issue).
 

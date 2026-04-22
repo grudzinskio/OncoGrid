@@ -55,15 +55,112 @@ SELECT fips, latitude, longitude, rpl_themes, state, county, location
 FROM defibrillating_databricks.cancer_data.svi_tracts
 WHERE state IN ({placeholders})
   AND rpl_themes >= 0
+QUALIFY ROW_NUMBER() OVER (PARTITION BY state ORDER BY rpl_themes DESC) <= {per_state}
 """
 
-def _build_svi_sql(state_names: set[str]) -> str:
-    """Build a parameterized SVI query for the given set of state names."""
+def _build_svi_sql(state_names: set[str], per_state: int = 200) -> str:
+    """
+    Build a parameterized SVI query.
+
+    per_state caps how many tracts are pulled per state (ordered by vulnerability
+    desc) so the backend never loads all ~83k tracts into memory.  The Haversine
+    matrix is (N_tracts × N_facilities); keeping N_tracts ≤ per_state × n_states
+    prevents the 176 MB allocation that caused crashes at default settings.
+    """
     escaped = [s.replace("'", "''") for s in sorted(state_names)]
     placeholders = ", ".join(f"'{s}'" for s in escaped)
-    return _SVI_SQL_TEMPLATE.format(placeholders=placeholders)
+    return _SVI_SQL_TEMPLATE.format(placeholders=placeholders, per_state=per_state)
 
 
+# ---------------------------------------------------------------------------
+# Model-derived machine budget — machines_needed per state
+#
+# Reuses the same formula as the Resource Planner overview:
+#   machines_needed = CEIL(incidence_rate / 100_000 × population / 3_000)
+# summed across all cancer sites for the All Races / Male and Female aggregate.
+#
+# This is the pipeline's actual epidemiological need estimate, not a relative
+# score.  We scale it to sum to req.total_machines (the user's fleet size) so
+# the simulator respects the real cancer burden distribution across states.
+# ---------------------------------------------------------------------------
+_STATE_BUDGET_SQL_TEMPLATE = """
+SELECT
+    iv.state,
+    COALESCE(
+        SUM(CEIL((iv.avg_forecasted_incidence_rate / 100000.0) * sp.population / 3000)),
+        0
+    ) AS machines_needed
+FROM defibrillating_databricks.cancer_data.oncogrid_query_view iv
+LEFT JOIN (
+    SELECT state, MAX(population) AS population
+    FROM defibrillating_databricks.cancer_data.states_incidence_mortality
+    WHERE race = 'All Races' AND gender = 'Male and Female'
+    GROUP BY state
+) sp ON iv.state = sp.state
+WHERE iv.race   = 'All Races'
+  AND iv.gender = 'Male and Female'
+  AND iv.state IN ({placeholders})
+GROUP BY iv.state
+"""
+
+def _build_budget_sql(state_names: set[str]) -> str:
+    escaped = [s.replace("'", "''") for s in sorted(state_names)]
+    placeholders = ", ".join(f"'{s}'" for s in escaped)
+    return _STATE_BUDGET_SQL_TEMPLATE.format(placeholders=placeholders)
+
+
+
+
+def _greedy_spatial_select(
+    df: pd.DataFrame,
+    n: int,
+    min_dist_km: float = 25.0,
+) -> pd.DataFrame:
+    """
+    Greedy max-coverage selection.
+
+    Iterates over df (assumed pre-sorted by score descending) and keeps a tract
+    only if it is at least min_dist_km from every already-selected tract.
+    This prevents adjacent census tracts from consuming the entire machine
+    budget in a single dense metro area (e.g. Bronx tracts stacked on top of
+    each other).
+
+    Returns a DataFrame of up to n rows.  Falls back to returning the top-n
+    without deduplication if fewer than n rows survive the distance filter.
+    """
+    R = 6371.0
+    lats = np.radians(df["latitude"].to_numpy(dtype=np.float64))
+    lons = np.radians(df["longitude"].to_numpy(dtype=np.float64))
+
+    sel_idx: list[int] = []
+    sel_lats = np.empty(n, dtype=np.float64)
+    sel_lons = np.empty(n, dtype=np.float64)
+    k = 0
+
+    for i in range(len(df)):
+        if k >= n:
+            break
+        if k > 0:
+            dphi = lats[i] - sel_lats[:k]
+            dlam = lons[i] - sel_lons[:k]
+            a = (
+                np.sin(dphi / 2) ** 2
+                + np.cos(lats[i]) * np.cos(sel_lats[:k]) * np.sin(dlam / 2) ** 2
+            )
+            if (2 * R * np.arcsin(np.sqrt(np.clip(a, 0, 1)))).min() < min_dist_km:
+                continue
+        sel_idx.append(i)
+        sel_lats[k] = lats[i]
+        sel_lons[k] = lons[i]
+        k += 1
+
+    result = df.iloc[sel_idx].reset_index(drop=True)
+    if len(result) < n:
+        # Not enough spread-out candidates — fill remainder from unselected rows
+        already = set(sel_idx)
+        extra = df.iloc[[i for i in range(len(df)) if i not in already]].head(n - len(result))
+        result = pd.concat([result, extra], ignore_index=True)
+    return result
 
 
 def _safe_float(val) -> float | None:
@@ -109,19 +206,23 @@ def _nearest_facility_dist_km(
 @router.post("/allocate", response_model=AllocationResponse)
 async def allocate_machines(req: AllocationRequest):
     """
-    Spatial allocation What-If simulator — global census tract scoring.
+    Spatial allocation What-If simulator — model budget + weighted tract placement.
 
-    1. Queries oncogrid_allocation_view for state-level Z_vol (macro forecast
-       burden) for up to n_sites states.
-    2. Queries svi_tracts for all census tracts in those states (~1,500/state).
-    3. Scores every tract globally in one pass:
-         Score = W_vol × Z_vol_state
-               + W_disp × RPL_THEMES        (CDC SVI 0–1, tract-level)
-               + W_dist × Z_dist_tract      (normalized Haversine to nearest facility)
-       Distance is computed via vectorized numpy — no Python loops over tracts.
-    4. Returns the global top total_machines tracts as AllocatedSite dots,
-       each with machines_allocated = 1.  Machines go to wherever the data
-       says they're needed most — no per-state quotas or caps.
+    State budget (how many machines each state gets):
+      Uses the pipeline's own machines_needed formula from oncogrid_query_view —
+        CEIL(avg_forecasted_incidence_rate / 100k × population / 3000)
+      summed across all cancer sites per state, then scaled to total_machines
+      via largest-remainder (Hamilton) rounding.  This is the same figure shown
+      in the Resource Planner table — the real epidemiological machine demand.
+
+    Within-state tract placement (where in each state machines go):
+      Scores every CDC SVI census tract inside the state:
+        Tract score = W_vol×Z_vol_state + W_disp×RPL_THEMES + W_dist×Z_dist_tract
+      Then greedily selects the top N tracts ensuring ≥25 km between sites so
+      the budget isn't consumed by adjacent census tracts in a single metro.
+
+    The weight sliders (w_vol, w_disp, w_dist) control within-state tract
+    placement; the state machine counts come directly from the cancer model.
     """
     try:
         # ── State-level Z_vol signal ────────────────────────────────────────
@@ -167,7 +268,12 @@ async def allocate_machines(req: AllocationRequest):
         fac_lons = np.array([f.longitude for f in facility_list], dtype=np.float64)
 
         # ── Query SVI tracts for all selected states ─────────────────────────
-        svi_df = databricks_client.query(_build_svi_sql(set(state_meta)))
+        # per_state caps SQL rows to avoid an oversized Haversine matrix.
+        # We pull generously (3× machines, min 200) so spatial dedup still has
+        # enough candidates to place all machines without crowding.
+        n_states  = max(1, len(state_meta))
+        per_state = max(200, (req.total_machines * 3) // n_states)
+        svi_df = databricks_client.query(_build_svi_sql(set(state_meta), per_state=per_state))
         if svi_df.empty:
             raise HTTPException(
                 status_code=503,
@@ -200,11 +306,50 @@ async def allocate_machines(req: AllocationRequest):
             + req.w_dist * svi_df["z_dist_tract"]
         )
 
-        # ── Global sort → top total_machines tracts ──────────────────────────
+        # ── Model-derived machine budget per state ────────────────────────────
+        # Query the same machines_needed formula used in the Resource Planner:
+        #   CEIL(incidence_rate / 100k × population / 3000) summed per state.
+        # Scale those raw needs proportionally so the fleet totals total_machines,
+        # using largest-remainder rounding so the sum is exact.
+        budget_df  = databricks_client.query(_build_budget_sql(set(state_meta)))
+        budget_map: dict[str, int] = {
+            str(r["state"]): max(1, int(r["machines_needed"] or 1))
+            for _, r in budget_df.iterrows()
+        }
+        # Ensure every scoped state has a non-zero budget even if data is missing
+        for s in state_meta:
+            budget_map.setdefault(s, 1)
+
+        total_raw = sum(budget_map.values()) or 1
+        raw_alloc  = {s: budget_map[s] / total_raw * req.total_machines for s in budget_map}
+        floor_alloc: dict[str, int] = {s: int(v) for s, v in raw_alloc.items()}
+        remainder = req.total_machines - sum(floor_alloc.values())
+        for s in sorted(budget_map, key=lambda s: raw_alloc[s] - floor_alloc[s], reverse=True)[:remainder]:
+            floor_alloc[s] += 1
+
+        # ── Per-state tract selection with spatial dedup ──────────────────────
+        # For each state, pick the top floor_alloc[state] tracts by tract_score,
+        # ensuring no two selected tracts are within 25 km of each other.
+        selected_parts: list[pd.DataFrame] = []
+        for state_name, n_machines in floor_alloc.items():
+            if n_machines == 0:
+                continue
+            state_tracts = (
+                svi_df[svi_df["state"] == state_name]
+                .sort_values("tract_score", ascending=False)
+                .reset_index(drop=True)
+            )
+            if state_tracts.empty:
+                continue
+            selected_parts.append(
+                _greedy_spatial_select(state_tracts, n=n_machines, min_dist_km=25.0)
+            )
+
         top_tracts = (
-            svi_df.sort_values("tract_score", ascending=False)
-            .head(req.total_machines)
+            pd.concat(selected_parts, ignore_index=True)
+            .sort_values("tract_score", ascending=False)
             .reset_index(drop=True)
+            if selected_parts else pd.DataFrame(columns=svi_df.columns)
         )
 
         sites: list[AllocatedSite] = []
