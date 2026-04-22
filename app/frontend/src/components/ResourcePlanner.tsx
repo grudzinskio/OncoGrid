@@ -440,7 +440,7 @@ export default function ResourcePlanner({ theme, onSimulationResult }: ResourceP
                     <table className="w-full text-sm">
                       <thead className={cn('border-b', isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-50 border-slate-200')}>
                         <tr>
-                          {['Rank', 'State', 'Score', 'Z Vol', 'Z Disp', 'Z Dist', 'H3 Dist', 'Machines Allocated'].map(h => (
+                          {['Rank', 'State', 'Score', 'Z Vol', 'Z Disp', 'Z Dist', 'Nearest Facility', 'Machines Allocated'].map(h => (
                             <th key={h} className={cn('px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wider whitespace-nowrap', isDark ? 'text-slate-400' : 'text-slate-600')}>
                               {h}
                             </th>
@@ -457,7 +457,7 @@ export default function ResourcePlanner({ theme, onSimulationResult }: ResourceP
                             <td className={cn('px-3 py-2 text-xs tabular-nums font-mono', isDark ? 'text-purple-300' : 'text-purple-700')}>{(site.z_disp * 100).toFixed(0)}%</td>
                             <td className={cn('px-3 py-2 text-xs tabular-nums font-mono', isDark ? 'text-green-300' : 'text-green-700')}>{(site.z_dist * 100).toFixed(0)}%</td>
                             <td className={cn('px-3 py-2 text-xs tabular-nums font-mono', isDark ? 'text-slate-300' : 'text-slate-600')}>
-                              {site.nearest_facility_dist_h3 != null ? `${site.nearest_facility_dist_h3} cells` : '—'}
+                              {site.nearest_facility_dist_km != null ? `${site.nearest_facility_dist_km.toFixed(0)} km` : '—'}
                             </td>
                             <td className="px-3 py-2">
                               <span className={cn(

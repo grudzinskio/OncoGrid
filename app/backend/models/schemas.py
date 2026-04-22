@@ -175,7 +175,7 @@ class AllocatedSite(BaseModel):
     z_dist: float
     z_vol_raw: float | None
     z_disp_raw: float | None
-    nearest_facility_dist_h3: int | None
+    nearest_facility_dist_km: float | None
     machines_allocated: int
 
 

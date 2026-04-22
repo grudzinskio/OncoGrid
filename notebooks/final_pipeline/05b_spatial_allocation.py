@@ -234,11 +234,16 @@ centroids_sdf.show(5, truncate=False)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## 3. Compute Nearest Facility Distance per State via h3_distance
+# MAGIC ## 3. Compute Nearest Facility Distance per State (Haversine, km)
 # MAGIC
-# MAGIC Cross-join state centroids × screening facilities, compute h3_distance
-# MAGIC for every pair, then collapse to the minimum distance per state.
-# MAGIC The cross-join is small (51 × 50 = 2,550 pairs) so it is safe here.
+# MAGIC Cross-join state centroids × screening facilities, compute Haversine
+# MAGIC great-circle distance in km for every pair, then collapse to the minimum
+# MAGIC per state. The cross-join is small (51 × 50 = 2,550 pairs) so it is safe.
+# MAGIC
+# MAGIC Haversine is used instead of h3_distance because h3_distance is undefined
+# MAGIC when two cells span an icosahedral pentagon boundary (hits Alaska / Hawaii
+# MAGIC vs contiguous-US facilities). Haversine is always defined and more
+# MAGIC interpretable ("km from nearest center" vs "H3 grid steps").
 
 # COMMAND ----------
 
@@ -251,14 +256,20 @@ SELECT
     c.longitude,
     c.latitude,
     c.h3_index,
-    MIN(h3_distance(c.h3_index, f.h3_index)) AS nearest_facility_dist_h3
+    ROUND(MIN(
+        2 * 6371 * ASIN(SQRT(
+            POW(SIN(RADIANS((f.latitude  - c.latitude)  / 2)), 2) +
+            COS(RADIANS(c.latitude)) * COS(RADIANS(f.latitude)) *
+            POW(SIN(RADIANS((f.longitude - c.longitude) / 2)), 2)
+        ))
+    ), 1) AS nearest_facility_dist_km
 FROM state_centroids_tmp c
 CROSS JOIN screening_facilities_tmp f
 GROUP BY c.state, c.longitude, c.latitude, c.h3_index
 """)
 
 print(f"State-facility distance rows: {distances_sdf.count()}")
-distances_sdf.orderBy("nearest_facility_dist_h3").show(10, truncate=False)
+distances_sdf.orderBy("nearest_facility_dist_km", ascending=False).show(10, truncate=False)
 
 # COMMAND ----------
 
@@ -324,11 +335,11 @@ candidates_sdf.orderBy("nearest_facility_dist_h3", ascending=False).show(10, tru
 row_count = spark.table(CANDIDATES_TABLE).count()
 print(f"Saved {row_count} rows → {CANDIDATES_TABLE}")
 
-print("\nTop 10 states by distance-from-facility (highest Z_dist need):")
+print("\nTop 10 states by distance-from-facility in km (highest Z_dist need):")
 (
     spark.table(CANDIDATES_TABLE)
-    .orderBy("nearest_facility_dist_h3", ascending=False)
-    .select("state", "nearest_facility_dist_h3", "z_vol_raw", "z_disp_raw")
+    .orderBy("nearest_facility_dist_km", ascending=False)
+    .select("state", "nearest_facility_dist_km", "z_vol_raw", "z_disp_raw")
     .show(10, truncate=False)
 )
 
@@ -353,6 +364,11 @@ Each row is a US state candidate allocation site indexed at H3 resolution 4.
 Raw Z components (un-normalized) for the scoring formula:
   Score = (W_vol × Z_vol) + (W_disp × Z_disp) + (W_dist × Z_dist)
 
+nearest_facility_dist_km: Haversine great-circle distance (km) from state
+centroid to the nearest NCI screening facility. Used to compute Z_dist.
+Haversine is used instead of h3_distance to avoid undefined-distance errors
+for Alaska/Hawaii vs contiguous-US cells (H3 pentagon boundary issue).
+
 Normalization and W weight application happen in the FastAPI backend
 (simulations.py) at request time, keeping weights fully dynamic.
 
@@ -364,7 +380,7 @@ SELECT
     longitude,
     latitude,
     h3_index,
-    CAST(nearest_facility_dist_h3 AS INT)           AS nearest_facility_dist_h3,
+    ROUND(nearest_facility_dist_km, 1)              AS nearest_facility_dist_km,
     ROUND(z_vol_raw,  4)                            AS z_vol_raw,
     ROUND(z_disp_raw, 4)                            AS z_disp_raw,
     n_cohorts

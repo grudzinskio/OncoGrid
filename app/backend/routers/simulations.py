@@ -105,7 +105,7 @@ async def allocate_machines(req: AllocationRequest):
         df["z_vol"]  = _minmax_normalize(df["z_vol_raw"].fillna(0))
         df["z_disp"] = _minmax_normalize(df["z_disp_raw"].fillna(0))
         # Distance is inverted: farther from facilities → higher allocation need
-        df["z_dist"] = 1.0 - _minmax_normalize(df["nearest_facility_dist_h3"].fillna(0))
+        df["z_dist"] = 1.0 - _minmax_normalize(df["nearest_facility_dist_km"].fillna(0))
 
         df["score"] = (
             req.w_vol  * df["z_vol"]
@@ -146,11 +146,7 @@ async def allocate_machines(req: AllocationRequest):
                     z_dist=round(float(row["z_dist"]), 4),
                     z_vol_raw=_safe_float(row.get("z_vol_raw")),
                     z_disp_raw=_safe_float(row.get("z_disp_raw")),
-                    nearest_facility_dist_h3=(
-                        int(row["nearest_facility_dist_h3"])
-                        if row.get("nearest_facility_dist_h3") is not None
-                        else None
-                    ),
+                    nearest_facility_dist_km=_safe_float(row.get("nearest_facility_dist_km")),
                     machines_allocated=machines[i],
                 )
             )

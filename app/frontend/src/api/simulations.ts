@@ -20,7 +20,7 @@ export interface AllocatedSite {
   z_dist: number
   z_vol_raw: number | null
   z_disp_raw: number | null
-  nearest_facility_dist_h3: number | null
+  nearest_facility_dist_km: number | null
   machines_allocated: number
 }
 
