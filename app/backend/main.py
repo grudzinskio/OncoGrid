@@ -11,7 +11,7 @@ ROOT_DIR = Path(__file__).resolve().parents[2]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from app.backend.routers import cohorts, forecasting, geo_info, overview, simulations, states
+from app.backend.routers import agent, cohorts, forecasting, geo_info, overview, simulations, states
 
 app = FastAPI(
     title="OncoGrid AI — Population Health Intelligence API",
@@ -32,6 +32,7 @@ app.include_router(cohorts.router)
 app.include_router(forecasting.router)
 app.include_router(simulations.router)
 app.include_router(geo_info.router)
+app.include_router(agent.router)
 
 
 @app.get("/")

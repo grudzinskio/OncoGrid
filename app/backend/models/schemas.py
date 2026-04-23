@@ -193,3 +193,25 @@ class AllocationResponse(BaseModel):
     weights: dict[str, float]
     total_machines: int
     n_requested: int
+
+
+# ---------------------------------------------------------------------------
+# Agent (OncoGrid AI + Model Serving)
+# ---------------------------------------------------------------------------
+
+
+class ChatMessageIn(BaseModel):
+    role: str
+    content: str
+
+
+class AgentChatRequest(BaseModel):
+    """Either `message` (single user turn) or `messages` (full thread)."""
+
+    message: str | None = None
+    messages: list[ChatMessageIn] | None = None
+
+
+class AgentChatResponse(BaseModel):
+    content: str
+    served_model_name: str | None = None

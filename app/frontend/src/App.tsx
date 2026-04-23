@@ -6,6 +6,7 @@ import CohortDrillDown from './components/CohortDrillDown'
 import CohortsLanding from './components/CohortsLanding'
 import ResourcePlanner from './components/ResourcePlanner'
 import ForecastView from './components/ForecastView'
+import AgentChat from './components/AgentChat'
 import { type NavView } from './components/LeftNav'
 import { fetchStateOverview, type OverviewResponse } from './api/overview'
 import { postAllocate, type AllocatedSite, type FacilityLocation } from './api/simulations'
@@ -176,6 +177,13 @@ export default function App() {
       {activeView === 'forecast' && (
         <div className={`absolute inset-0 overflow-auto panel-scroll ${theme === 'dark' ? 'bg-surface-1' : 'bg-slate-100'}`}>
           <ForecastView theme={theme} />
+        </div>
+      )}
+
+      {/* AI Agent — Model Serving + UC + Vector Search */}
+      {activeView === 'agent' && (
+        <div className={`absolute inset-0 overflow-auto panel-scroll ${theme === 'dark' ? 'bg-surface-1' : 'bg-slate-100'}`}>
+          <AgentChat theme={theme} />
         </div>
       )}
     </Layout>

@@ -111,6 +111,32 @@ Starter-only right now:
 - Deploy the UC registered model for application/API use:
   - `from databricks import agents`
   - `agents.deploy("defibrillating_databricks.cancer_models.oncogrid_agent", version="1")`
+- Or use the Databricks UI **Serving** or CLI `databricks serving-endpoints create` with `served_entities[0].entity_name` = `defibrillating_databricks.cancer_models.oncogrid_agent` and the desired `entity_version`.
+- Wait until the endpoint state is **READY**, then note the **endpoint name** (for example `oncogrid-agent`).
+
+## Connect the local web app (FastAPI + React)
+
+After the serving endpoint exists:
+
+1. **Grants (workspace)**  
+   The identity whose token you use to call Model Serving must be able to **query** the endpoint, and the endpoint’s compute must be able to run the agent (UC function **EXECUTE**, table **SELECT**, Vector Search, and calls to `databricks-meta-llama-3-3-70b-instruct` / `databricks-bge-large-en` as configured in notebook 05).
+
+2. **Environment variables (project root `.env`)**  
+   - `DATABRICKS_HOST` — workspace host (no `https://` is fine; the SDK normalizes it).  
+   - `DATABRICKS_HTTP_PATH` — SQL warehouse path for map/planner/forecast data (`databricks-sql-connector` + **OAuth** in the browser on first use).  
+   - `ONCOGRID_AGENT_ENDPOINT` — **name** of the Model Serving endpoint that serves `oncogrid_agent`.  
+   - `DATABRICKS_TOKEN` — **Personal access token** for REST calls (recommended for local dev). The agent route uses the Databricks **Python SDK** `WorkspaceClient` to `POST` to `/serving-endpoints/{name}/invocations`. This is **not** the same flow as SQL OAuth.
+
+3. **Smoke-test the agent** (optional)  
+   - `databricks serving-endpoints query --name <ONCOGRID_AGENT_ENDPOINT> --json @payload.json` (with a JSON body that matches the model’s expected `input` shape; see the endpoint’s **OpenAPI** tab in the UI if needed).  
+   - Or call `POST http://localhost:8003/api/agent/chat` with `{"message": "…"}` after starting the backend.
+
+4. **Run the app**  
+   - Backend: `uv run app/backend/main.py`  
+   - Frontend: `cd app/frontend && npm run dev`  
+   - Open the **Agent** item in the left nav to use the chat UI.
+
+If `POST /api/agent/chat` returns 502, verify the endpoint name, that the endpoint is **READY**, that `DATABRICKS_TOKEN` is valid, and that the first invocation shape matches your deployment (the backend tries nested `input` first, then a flat list, for compatibility).
 
 ## Fast troubleshooting
 

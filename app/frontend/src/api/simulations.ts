@@ -1,5 +1,3 @@
-const BASE = 'http://localhost:8003'
-
 export interface AllocationRequest {
   w_vol: number
   w_disp: number
@@ -41,7 +39,7 @@ export interface AllocationResponse {
 }
 
 export async function postAllocate(req: AllocationRequest): Promise<AllocationResponse> {
-  const res = await fetch(`${BASE}/simulations/allocate`, {
+  const res = await fetch('/simulations/allocate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(req),
@@ -54,7 +52,7 @@ export async function postAllocate(req: AllocationRequest): Promise<AllocationRe
 }
 
 export async function fetchFacilities(): Promise<FacilityLocation[]> {
-  const res = await fetch(`${BASE}/simulations/facilities`)
+  const res = await fetch('/simulations/facilities')
   if (!res.ok) throw new Error(`Failed to fetch facilities (${res.status})`)
   return res.json()
 }

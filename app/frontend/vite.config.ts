@@ -8,6 +8,7 @@ export default defineConfig({
     proxy: {
       '/api': 'http://localhost:8003',
       '/forecasting': 'http://localhost:8003',
+      '/simulations': 'http://localhost:8003',
     },
   },
 })
