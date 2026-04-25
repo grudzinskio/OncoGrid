@@ -30,12 +30,11 @@ def _normalize_host(host: str) -> str:
 
 
 def _get_auth_headers() -> dict[str, str]:
-    """Get OAuth auth headers via the SDK's default credential chain.
+    """Get OAuth auth headers via the SDK default credential chain.
 
     Picks up credentials from (in order):
-      1. Databricks App service principal (automatic when deployed as an app)
-      2. ~/.databrickscfg profile (set up via `databricks auth login`)
-      3. Environment variables (DATABRICKS_TOKEN, etc.)
+      1. Databricks App service principal (when deployed as an app)
+      2. ~/.databrickscfg profile (from `databricks auth login`)
     """
     w = WorkspaceClient(host=_normalize_host(settings.DATABRICKS_HOST))
     return w.config.authenticate()

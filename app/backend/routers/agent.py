@@ -1,6 +1,5 @@
 import logging
 
-from databricks.sdk.errors import DatabricksError
 from fastapi import APIRouter, HTTPException
 
 from app.backend.config import settings
@@ -50,20 +49,12 @@ async def agent_chat(req: AgentChatRequest) -> AgentChatResponse:
         out = invoke_agent(payload)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
-    except DatabricksError as e:
-        # Auth / quota / model errors from the workspace
-        code = 502
-        s = (getattr(e, "message", None) or str(e)).lower()
-        if "401" in s or "unauthorized" in s:
-            code = 502
-        if "not found" in s or "404" in s:
-            code = 502
+    except RuntimeError as e:
         logger.exception("Agent serving failed: %s", e)
         raise HTTPException(
-            status_code=code,
-            detail="The OncoGrid agent could not be reached. Confirm ONCOGRID_AGENT_ENDPOINT, "
-            "Model Serving state, and Databricks OAuth credentials "
-            "(run `databricks auth login` for local dev, or check app service principal permissions).",
+            status_code=502,
+            detail="The OncoGrid agent could not be reached. Confirm the endpoint is deployed "
+            "and run `databricks auth login` if credentials have expired.",
         ) from e
     except Exception as e:
         logger.exception("Agent invocation error: %s", e)
