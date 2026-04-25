@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "databricks>=0.2",
+    "databricks-cli>=0.18",
     "databricks-sdk>=0.100.0",
     "databricks-sql-connector>=4.2.5",
     "fastapi>=0.135.1",
@@ -16,6 +17,7 @@ dependencies = [
     "plotly>=6.6.0",
     "pyarrow>=23.0.1",
     "python-dotenv>=1.2.2",
+    "requests>=2.28.0",
     "scikit-learn>=1.8.0",
     "scipy>=1.17.1",
     "seaborn>=0.13.2",
