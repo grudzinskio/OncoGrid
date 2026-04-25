@@ -62,7 +62,8 @@ async def agent_chat(req: AgentChatRequest) -> AgentChatResponse:
         raise HTTPException(
             status_code=code,
             detail="The OncoGrid agent could not be reached. Confirm ONCOGRID_AGENT_ENDPOINT, "
-            "Model Serving state, and Databricks authentication (e.g. DATABRICKS_TOKEN).",
+            "Model Serving state, and Databricks OAuth credentials "
+            "(run `databricks auth login` for local dev, or check app service principal permissions).",
         ) from e
     except Exception as e:
         logger.exception("Agent invocation error: %s", e)

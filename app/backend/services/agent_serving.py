@@ -1,4 +1,10 @@
-"""Call the OncoGrid UC agent deployed on Databricks Model Serving (ResponsesAgent / pyfunc)."""
+"""Call the OncoGrid UC agent deployed on Databricks Model Serving (ResponsesAgent / pyfunc).
+
+Auth: Uses the databricks-sdk default credential chain (OAuth).
+  - Databricks App: automatic service-principal auth
+  - Local dev: `databricks auth login --host <url>` (cached in ~/.databrickscfg)
+No PAT required.
+"""
 
 from __future__ import annotations
 
@@ -6,18 +12,12 @@ import json
 import logging
 from typing import Any
 
+import requests
 from databricks.sdk import WorkspaceClient
-from databricks.sdk.errors import DatabricksError
-from databricks.sdk.service.serving import QueryEndpointResponse
 
 from app.backend.config import settings
 
 logger = logging.getLogger(__name__)
-
-
-def _is_bad_request(err: DatabricksError) -> bool:
-    s = f"{getattr(err, 'message', None) or err!s} {getattr(err, 'error_code', '')}".lower()
-    return "400" in s or "bad request" in s or ("invalid" in s and "input" in s)
 
 
 def _normalize_host(host: str) -> str:
@@ -29,11 +29,19 @@ def _normalize_host(host: str) -> str:
     return h.rstrip("/")
 
 
-def _workspace_client() -> WorkspaceClient:
-    return WorkspaceClient(host=_normalize_host(settings.DATABRICKS_HOST))
+def _get_auth_headers() -> dict[str, str]:
+    """Get OAuth auth headers from the databricks-sdk default credential chain."""
+    w = WorkspaceClient(host=_normalize_host(settings.DATABRICKS_HOST))
+    return w.config.authenticate()
 
 
 def _text_from_item(obj: Any) -> str | None:
+    """Extract text from a ResponsesAgent output item.
+
+    Handles both flat and nested formats:
+      - {"text": "..."} or {"content": "..."}
+      - {"type": "message", "content": [{"text": "..."}]}  (ResponsesAgent)
+    """
     if obj is None:
         return None
     if isinstance(obj, str):
@@ -45,59 +53,57 @@ def _text_from_item(obj: Any) -> str | None:
         c = obj.get("content")
         if isinstance(c, str) and c:
             return c
+        # ResponsesAgent: content is a list of content blocks
+        if isinstance(c, list):
+            texts = []
+            for block in c:
+                if isinstance(block, dict) and block.get("text"):
+                    texts.append(block["text"])
+                elif isinstance(block, str):
+                    texts.append(block)
+            if texts:
+                return "\n".join(texts)
     return None
 
 
-def _flatten_predictions(obj: Any, out: list[str]) -> None:
-    if obj is None:
-        return
-    if isinstance(obj, str):
-        if obj.strip():
-            out.append(obj)
-        return
-    if isinstance(obj, list):
-        for el in obj:
-            _flatten_predictions(el, out)
-        return
-    if isinstance(obj, dict):
-        tx = _text_from_item(obj)
-        if tx:
-            out.append(tx)
-            return
-        for k in ("output", "outputs", "predictions", "response", "data"):
-            if k in obj:
-                _flatten_predictions(obj[k], out)
-                return
-        if "type" in obj and obj.get("type") in ("message", "output", "text"):
-            tx = _text_from_item(obj) or (str(obj.get("value")) if obj.get("value") is not None else None)
-            if tx:
-                out.append(tx)
-            return
-        out.append(json.dumps(obj, ensure_ascii=False, indent=2)[:200_000])
-        return
-    out.append(str(obj))
-
-
-def _content_from_query_response(resp: QueryEndpointResponse) -> str:
+def _extract_content(response_json: dict[str, Any]) -> str:
+    """Extract text content from a ResponsesAgent or standard serving response."""
     parts: list[str] = []
 
-    if resp.predictions:
-        _flatten_predictions(resp.predictions, parts)
+    # ResponsesAgent format: {"output": [{"type": "message", "text": "..."}, ...]}
+    output = response_json.get("output")
+    if isinstance(output, list):
+        for item in output:
+            if isinstance(item, dict):
+                text = _text_from_item(item)
+                if text:
+                    parts.append(text)
 
-    if not parts and resp.outputs:
-        _flatten_predictions(resp.outputs, parts)
+    # Standard pyfunc format: {"predictions": ...}
+    if not parts:
+        predictions = response_json.get("predictions")
+        if predictions is not None:
+            if isinstance(predictions, str):
+                parts.append(predictions)
+            elif isinstance(predictions, list):
+                for pred in predictions:
+                    text = _text_from_item(pred) if isinstance(pred, dict) else str(pred)
+                    if text:
+                        parts.append(text)
+            elif isinstance(predictions, dict):
+                text = _text_from_item(predictions)
+                if text:
+                    parts.append(text)
 
-    if not parts and resp.choices:
-        for ch in resp.choices:
-            if ch.message and ch.message.content is not None:
-                parts.append(str(ch.message.content))
-            elif ch.text:
-                parts.append(str(ch.text))
-
-    if not parts and resp.data:
-        for emb in resp.data or []:
-            if hasattr(emb, "embedding") and emb.embedding is not None:
-                parts.append(str(emb.embedding))
+    # Chat completions format: {"choices": [{"message": {"content": "..."}}]}
+    if not parts:
+        choices = response_json.get("choices")
+        if isinstance(choices, list):
+            for ch in choices:
+                if isinstance(ch, dict):
+                    msg = ch.get("message", {})
+                    if isinstance(msg, dict) and msg.get("content"):
+                        parts.append(str(msg["content"]))
 
     text = "\n\n".join(parts).strip()
     return text if text else "The model returned an empty response."
@@ -105,44 +111,42 @@ def _content_from_query_response(resp: QueryEndpointResponse) -> str:
 
 def invoke_agent(messages: list[dict[str, str]]) -> dict[str, Any]:
     """
-    Call the served ResponsesAgent. Request body uses the `input` field with a list of
-    {role, content} messages, matching the logged input_example in notebook 05.
+    Call the served ResponsesAgent via OAuth-authenticated HTTP POST.
+    Request body: {"input": [{role, content}, ...]} matching the ResponsesAgentRequest schema.
     """
     if not settings.ONCOGRID_AGENT_ENDPOINT:
         raise ValueError("ONCOGRID_AGENT_ENDPOINT is not set")
     if not messages:
         raise ValueError("messages must not be empty")
 
-    w = _workspace_client()
-    name = settings.ONCOGRID_AGENT_ENDPOINT
+    host = _normalize_host(settings.DATABRICKS_HOST)
+    url = f"{host}/serving-endpoints/{settings.ONCOGRID_AGENT_ENDPOINT}/invocations"
+
+    auth_headers = _get_auth_headers()
+    headers = {**auth_headers, "Content-Type": "application/json"}
 
     try:
-        # Logged input_example: {"input": [ ... ] } for ResponsesAgentRequest — try nested first.
-        response = w.serving_endpoints.query(
-            name=name,
-            input={"input": messages},
+        resp = requests.post(
+            url,
+            headers=headers,
+            json={"input": messages},
+            timeout=settings.ONCOGRID_AGENT_TIMEOUT_S,
         )
-    except DatabricksError as e:
-        # Some deployments expect the message list as the top-level "input" value.
-        if _is_bad_request(e):
-            logger.info("Retrying agent call with flat input list: %s", e)
-            try:
-                response = w.serving_endpoints.query(
-                    name=name,
-                    input=messages,
-                )
-            except DatabricksError:
-                logger.exception("Databricks serving query failed: %s", e)
-                raise
-        else:
-            logger.exception("Databricks serving query failed: %s", e)
-            raise
-    except Exception as e:  # pragma: no cover - network
-        logger.exception("Unexpected error calling agent endpoint: %s", e)
-        raise
+        resp.raise_for_status()
+    except requests.exceptions.HTTPError as e:
+        status = e.response.status_code if e.response is not None else 0
+        body = e.response.text[:500] if e.response is not None else ""
+        logger.exception("Agent serving HTTP %s: %s", status, body)
+        raise RuntimeError(f"Agent endpoint returned HTTP {status}: {body}") from e
+    except requests.exceptions.RequestException as e:
+        logger.exception("Agent serving request failed: %s", e)
+        raise RuntimeError(f"Agent endpoint request failed: {e}") from e
 
-    content = _content_from_query_response(response)
+    response_json = resp.json()
+    content = _extract_content(response_json)
+
     return {
         "content": content,
-        "served_model_name": response.served_model_name,
+        "served_model_name": response_json.get("served_model_name")
+            or response_json.get("served-model-name"),
     }
