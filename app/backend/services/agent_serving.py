@@ -2,7 +2,7 @@
 
 Auth: Uses the databricks-sdk default credential chain (OAuth).
   - Databricks App: automatic service-principal auth
-  - Local dev: `databricks auth login --host <url>` (cached in ~/.databrickscfg)
+  - Local dev: automatic browser-based OAuth U2U (same flow as databricks-sql-connector)
 No PAT required.
 """
 
@@ -30,8 +30,11 @@ def _normalize_host(host: str) -> str:
 
 
 def _get_auth_headers() -> dict[str, str]:
-    """Get OAuth auth headers from the databricks-sdk default credential chain."""
-    w = WorkspaceClient(host=_normalize_host(settings.DATABRICKS_HOST))
+    """Get OAuth auth headers — uses browser-based OAuth U2U, same as the SQL connector."""
+    w = WorkspaceClient(
+        host=_normalize_host(settings.DATABRICKS_HOST),
+        auth_type="databricks-oauth",
+    )
     return w.config.authenticate()
 
 
