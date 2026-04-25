@@ -6,7 +6,6 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "databricks>=0.2",
-    "databricks-cli>=0.18",
     "databricks-sdk>=0.100.0",
     "databricks-sql-connector>=4.2.5",
     "fastapi>=0.135.1",

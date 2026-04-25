@@ -4,60 +4,80 @@ FastAPI backend for the OncoGrid population health intelligence app.
 
 ## Setup (one-time)
 
-### 1. Install dependencies
+### 1. Install Python dependencies
 
 ```bash
 uv sync
 ```
 
-### 2. Configure Databricks authentication
+### 2. Install the Databricks CLI
 
-The backend uses two types of Databricks connections:
+The **new** Databricks CLI is a standalone binary (not a pip package). Install it once:
 
-| Connection | Library | Auth method |
-|---|---|---|
-| SQL queries (warehouse) | `databricks-sql-connector` | Auto browser OAuth (`auth_type="databricks-oauth"`) |
-| Agent endpoint (model serving) | `databricks-sdk` | CLI OAuth profile (`~/.databrickscfg`) |
+**Windows (PowerShell):**
+```powershell
+winget install Databricks.DatabricksCLI
+```
 
-The SQL connector opens a browser tab automatically on first use — no setup needed.
+**macOS:**
+```bash
+brew install databricks/tap/databricks
+```
 
-The SDK (used for the agent chat endpoint) needs a one-time CLI login to cache OAuth tokens:
+**Linux / WSL:**
+```bash
+curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+```
+
+Verify it installed correctly:
+```bash
+databricks --version
+# Should show something like: Databricks CLI v0.200+
+```
+
+> **Note:** If you have the old legacy CLI (`databricks-cli` pip package, v0.18), uninstall it first:  
+> `pip uninstall databricks-cli` or `uv remove databricks-cli && uv sync`
+
+### 3. Authenticate with Databricks
 
 ```bash
 databricks auth login --host https://dbc-42cdc781-8591.cloud.databricks.com
 ```
 
-`databricks-cli` is already included in the project dependencies via `uv sync`.
+This opens your browser for a standard OAuth login. Tokens are cached in `~/.databrickscfg` and auto-refresh — you only need to do this once.
 
-This opens your browser for a standard Databricks login. After authenticating, tokens are cached in `~/.databrickscfg` and auto-refresh — you won't need to do this again unless the refresh token expires.
+The backend uses two Databricks connections:
+
+| Connection | Library | Auth |
+|---|---|---|
+| SQL queries | `databricks-sql-connector` | Auto browser OAuth (no setup needed) |
+| Agent chat | `databricks-sdk` | Reads from `~/.databrickscfg` (set up above) |
 
 > **No PAT required.** This project uses OAuth exclusively. Do not set `DATABRICKS_TOKEN`.
 
-### 3. Set environment variables
-
-Copy the example env file and fill in the values:
+### 4. Set environment variables
 
 ```bash
 cp .env.example .env
 ```
 
-Required variables:
+Then fill in `DATABRICKS_HTTP_PATH` (found in your SQL Warehouse → Connection Details).
 
-| Variable | Value | Notes |
+The other values are pre-filled:
+
+| Variable | Default | Notes |
 |---|---|---|
-| `DATABRICKS_HOST` | `dbc-42cdc781-8591.cloud.databricks.com` | No `https://` prefix needed |
-| `DATABRICKS_HTTP_PATH` | *(your SQL warehouse HTTP path)* | Found in SQL Warehouse connection details |
-| `ONCOGRID_AGENT_ENDPOINT` | `agents_defibrillating_databricks-cancer_models-oncogrid_agent` | The deployed agent serving endpoint |
+| `DATABRICKS_HOST` | `dbc-42cdc781-8591.cloud.databricks.com` | Already set |
+| `ONCOGRID_AGENT_ENDPOINT` | `agents_defibrillating_databricks-cancer_models-oncogrid_agent` | Already set |
+| `DATABRICKS_HTTP_PATH` | *(empty — you fill this in)* | SQL Warehouse connection details |
 
-### 4. Run the app
+### 5. Run the app
 
 ```bash
-python -m app.backend.main
-# or:
 uvicorn app.backend.main:app --host localhost --port 8003 --reload
 ```
 
-The API docs are at [http://localhost:8003/docs](http://localhost:8003/docs).
+API docs: [http://localhost:8003/docs](http://localhost:8003/docs)
 
 ## API Endpoints
 
@@ -81,11 +101,14 @@ request → FastAPI router → service layer → Databricks
 
 ## Troubleshooting
 
-**"cannot configure default credentials"**
+**"cannot configure default credentials"**  
 → Run `databricks auth login --host https://dbc-42cdc781-8591.cloud.databricks.com`
 
-**"ONCOGRID_AGENT_ENDPOINT is not set"**
+**"No such command 'auth'"**  
+→ You have the old legacy CLI. Uninstall it (`pip uninstall databricks-cli`) and install the new one (see step 2).
+
+**"ONCOGRID_AGENT_ENDPOINT is not set"**  
 → Add `ONCOGRID_AGENT_ENDPOINT=agents_defibrillating_databricks-cancer_models-oncogrid_agent` to your `.env`
 
-**Agent returns empty response**
-→ The model serving endpoint may still be deploying (takes ~15 min after `agents.deploy()`). Check status at the [endpoint page](https://dbc-42cdc781-8591.cloud.databricks.com/ml/endpoints/agents_defibrillating_databricks-cancer_models-oncogrid_agent).
+**Agent returns empty response**  
+→ The endpoint may still be deploying (~15 min after `agents.deploy()`). Check the [endpoint page](https://dbc-42cdc781-8591.cloud.databricks.com/ml/endpoints/agents_defibrillating_databricks-cancer_models-oncogrid_agent).
