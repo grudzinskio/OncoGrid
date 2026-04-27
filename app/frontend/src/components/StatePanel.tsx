@@ -166,10 +166,12 @@ export default function StatePanel({ overview, onCancerSiteClick, theme }: State
                   contentStyle={{
                     backgroundColor: isDark ? '#0f172a' : '#ffffff',
                     border: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
+                    color: isDark ? '#e2e8f0' : '#0f172a',
                     borderRadius: '10px',
                     fontSize: 11,
                     boxShadow: '0 10px 25px rgba(0,0,0,0.25)',
                   }}
+                  itemStyle={{ color: isDark ? '#e2e8f0' : '#0f172a' }}
                   labelStyle={{ color: isDark ? '#fff' : '#0f172a', fontWeight: 600 }}
                   formatter={(value: number) => [value.toLocaleString(), 'Machines']}
                   labelFormatter={(_: unknown, payload: any[]) => String(payload?.[0]?.payload?.fullName ?? '')}

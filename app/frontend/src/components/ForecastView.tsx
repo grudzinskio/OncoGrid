@@ -125,6 +125,7 @@ export default function ForecastView({ theme }: ForecastViewProps) {
   const tooltipStyle = {
     backgroundColor: isDark ? '#1e293b' : '#ffffff',
     border: isDark ? '1px solid #334155' : '1px solid #cbd5e1',
+    color: isDark ? '#e2e8f0' : '#0f172a',
     borderRadius: 8,
     fontSize: 11,
   }
@@ -288,6 +289,7 @@ export default function ForecastView({ theme }: ForecastViewProps) {
                   />
                   <Tooltip
                     contentStyle={tooltipStyle}
+                    itemStyle={{ color: isDark ? '#e2e8f0' : '#0f172a' }}
                     labelStyle={{ color: isDark ? '#fff' : '#0f172a', fontWeight: 600 }}
                     formatter={(value: number, name: string) => {
                       const labels: Record<string, string> = {
@@ -325,6 +327,7 @@ export default function ForecastView({ theme }: ForecastViewProps) {
                   />
                   <Tooltip
                     contentStyle={tooltipStyle}
+                    itemStyle={{ color: isDark ? '#e2e8f0' : '#0f172a' }}
                     labelStyle={{ color: isDark ? '#fff' : '#0f172a', fontWeight: 600 }}
                     formatter={(v: number, name: string) => [v.toFixed(2), name]}
                   />
