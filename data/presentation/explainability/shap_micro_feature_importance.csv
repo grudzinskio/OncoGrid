@@ -1,3 +1,6 @@
 feature,mean_abs_shap
-REPLACE_ME_feature,0.0
+ cancer_site,0.060255
+ race,0.010922
+ state,0.008693
+ gender,0.003101
 
