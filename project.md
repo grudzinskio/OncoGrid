@@ -33,6 +33,47 @@ Without OncoGrid, resources go to high-volume areas regardless of who is actuall
 
 ---
 
+## Financial ROI Simulation (Hackathon Evaluation)
+
+To quantify ecosystem-wide ROI for a **300-machine rollout**, we built a synthetic evaluation notebook that simulates two allocation strategies across **2,000 census tracts**:
+
+- **Baseline (Volume-only)**: \(w_{vol}=1.0,\; w_{disp}=0.0,\; w_{dist}=0.0\)
+- **OncoGrid (Balanced)**: \(w_{vol}=0.33,\; w_{disp}=0.33,\; w_{dist}=0.34\)
+
+Notebook: [`notebooks/metrics/oncogrid_financial_roi_simulation.ipynb`](notebooks/metrics/oncogrid_financial_roi_simulation.ipynb)
+
+### Targeting rule + early detection assumption
+
+An “Early Detection” is counted when a machine is placed in a tract that is both:
+- **High vulnerability**: `RPL_THEMES > 0.7`
+- **High risk**: `high_risk_probability > 0.7`
+
+Assume **15 early detections per machine per year** for machines placed in these targeted tracts.
+
+### Results snapshot (synthetic run, 5 years)
+
+OncoGrid selection outcomes:
+- **Targeted machines**: **38 / 300 (12.7%)**
+- **Early detections (5y)**: **2,850**
+- **Total ecosystem value (5y)**: **$456.0M**
+  - Payer savings: **$356.25M** (@ $125k per detection)
+  - Hospital VBC revenue: **$28.50M** (@ $10k per detection)
+  - Patient wealth preserved: **$71.25M** (@ $25k per detection)
+
+Relative impact (OncoGrid vs Baseline, same assumptions):
+- **Early detections uplift**: **+192.3%**
+- **Total ecosystem value uplift**: **+192.3%**
+
+“Dollars-optional” normalization:
+- **Ecosystem value / machine / year**: **$304k**
+- **Ecosystem value / 100k covered population**: **$16.80M**
+
+Persistent Systems revenue scenarios (used only for the ROI denominator):
+- **Lean (prompt-aligned)**: $1.5M implementation (Y1) + $300k/year managed services → **ROI multiple: 152.0x**
+- **Enterprise (conservative)**: $2.5M implementation (Y1) + $600k/year managed services → **ROI multiple: 82.9x**
+
+> Note: This notebook uses **synthetic tract data** to validate the economic narrative and sensitivity to weighting choices. The uplift metrics are intended to be robust even if absolute cost assumptions change.
+
 ## Architecture
 
 ```
