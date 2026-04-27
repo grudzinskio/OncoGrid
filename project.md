@@ -74,6 +74,83 @@ Persistent Systems revenue scenarios (used only for the ROI denominator):
 
 > Note: This notebook uses **synthetic tract data** to validate the economic narrative and sensitivity to weighting choices. The uplift metrics are intended to be robust even if absolute cost assumptions change.
 
+---
+
+## Test Strategy (Output Quality + System Reliability)
+
+We added a dedicated testing layer for the **final system output** (API outputs + agent-facing governed data surface), with both deterministic checks and scenario-based evaluation:
+
+- **Output evaluation notebook**: [`notebooks/testing/oncogrid_output_evaluation.ipynb`](notebooks/testing/oncogrid_output_evaluation.ipynb)
+  - Uses a small **golden set** of representative `(state, cancer_site)` cases.
+  - Validates `oncogrid_query_view` output structure and ranges (`high_risk_probability` in `[0,1]`, required columns present, non-empty result sets).
+  - Optionally validates the UC function (`query_intelligence_view`) JSON contract when available.
+
+- **API/data contract notebook**: [`notebooks/testing/oncogrid_api_contract_tests.ipynb`](notebooks/testing/oncogrid_api_contract_tests.ipynb)
+  - Enforces schema/invariant checks on:
+    - `oncogrid_query_view`
+    - `oncogrid_allocation_view`
+    - `intelligence_view`
+  - Optional FastAPI endpoint contract checks (when backend is running locally).
+
+- **Scenario regression checks (metrics reuse)**:
+  - We reuse operational/financial assumptions from:
+    - [`notebooks/metrics/oncogrid_financial_roi_simulation.ipynb`](notebooks/metrics/oncogrid_financial_roi_simulation.ipynb)
+    - [`notebooks/metrics/oncogrid_operational_impact_simulation.ipynb`](notebooks/metrics/oncogrid_operational_impact_simulation.ipynb)
+  - Key baseline-vs-balanced expected deltas used as guardrails:
+    - Targeted tracts/machines uplift: **~192.3%**
+    - Early detections uplift (5y): **~192.3%**
+    - Mean SVI uplift (selected tracts): **~36.6%**
+
+### Acceptance Criteria (Demo-Ready)
+
+- All deterministic contract tests pass with zero schema/value-range violations.
+- Golden-set output checks return non-empty, filter-correct results.
+- Scenario notebooks still preserve directionality and magnitude of uplift (no regression to volume-only behavior).
+- Optional agent function checks (if endpoint/function enabled) return parseable and grounded payloads.
+
+---
+
+## Monitoring (Cost + Performance)
+
+We added an operational monitoring notebook dashboard:
+
+- [`notebooks/monitoring/oncogrid_cost_perf_dashboard.ipynb`](notebooks/monitoring/oncogrid_cost_perf_dashboard.ipynb)
+
+It tracks:
+
+- **Cost / Billing**
+  - Daily estimated cost trend from `system.billing.usage`
+  - Top cost drivers by SKU (last 30 days)
+
+- **Performance**
+  - SQL warehouse query volume + latency trend (`avg` and `p95`)
+  - Optional MLflow/trace latency section (enabled only when trace tables are wired)
+
+The notebook is designed as a direct operational dashboard and can also feed Lakeview/SQL alerts.
+
+---
+
+## Security & Governance (PII Masking Demo)
+
+To showcase governed security controls, we added a masking demo notebook:
+
+- [`notebooks/security/oncogrid_pii_column_masking_demo.ipynb`](notebooks/security/oncogrid_pii_column_masking_demo.ipynb)
+
+It demonstrates:
+
+- **Masking over existing project table**
+  - `defibrillating_databricks.cancer_data.screening_facilities.npi` masked through a governed function/view layer.
+
+- **Masking over demo-only synthetic PII**
+  - `synthetic_patients_security_demo` table with fields like `full_name`, `dob`, `zip_code`, `insurance_id`.
+  - Paired masked view (`synthetic_patients_security_demo_masked`) for restricted consumers.
+
+- **Role-aware behavior**
+  - Privileged group members see clear values.
+  - Non-privileged users see masked values (`***MASKED***xx` pattern).
+
+This keeps the project aligned with Unity Catalog governance while transparently demonstrating column-level data protection patterns.
+
 ## Architecture
 
 ```
