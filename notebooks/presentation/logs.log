@@ -1,0 +1,1216 @@
+2026-04-27 04:19:31,759:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/pycaret/internal/pipeline.py:148: UserWarning: Version mismatch:
+current: {'deps_info': {'pip': '22.3.1', 'setuptools': '65.6.3', 'pycaret': '3.3.2', 'IPython': '8.14.0', 'ipywidgets': '7.7.2', 'tqdm': '4.67.3', 'numpy': '1.23.5', 'pandas': '1.5.3', 'jinja2': '3.1.2', 'scipy': '1.11.4', 'joblib': '1.2.0', 'sklearn': '1.1.1', 'pyod': '3.2.1', 'imblearn': '0.14.1', 'category_encoders': '2.7.0', 'lightgbm': '4.6.0', 'numba': '0.65.1', 'requests': '2.28.1', 'matplotlib': '3.7.0', 'scikitplot': '0.3.7', 'yellowbrick': '1.5', 'plotly': '5.9.0', 'plotly-resampler': 'Not installed', 'kaleido': '1.2.0', 'schemdraw': '0.15', 'statsmodels': '0.13.5', 'sktime': '0.26.0', 'tbats': '1.1.3', 'pmdarima': '2.0.4', 'psutil': '5.9.0', 'markupsafe': '2.1.1', 'pickle5': 'Not installed', 'cloudpickle': '3.1.2', 'deprecation': '2.1.0', 'xxhash': '3.7.0', 'wurlitzer': '3.1.1'}, 'python': {'version': '3.10.12', 'machine': 'x86_64'}}
+pickle: {'deps_info': {'pip': '22.3.1', 'setuptools': '65.6.3', 'pycaret': '3.3.2', 'IPython': '8.14.0', 'ipywidgets': '7.7.2', 'tqdm': '4.67.3', 'numpy': '1.23.5', 'pandas': '1.5.3', 'jinja2': '3.1.2', 'scipy': '1.11.4', 'joblib': '1.2.0', 'sklearn': '1.1.1', 'pyod': '2.0.7', 'imblearn': '0.14.1', 'category_encoders': '2.7.0', 'lightgbm': '4.6.0', 'numba': '0.64.0', 'requests': '2.28.1', 'matplotlib': '3.7.0', 'scikitplot': '0.3.7', 'yellowbrick': '1.5', 'plotly': '5.9.0', 'plotly-resampler': 'Not installed', 'kaleido': '1.2.0', 'schemdraw': '0.15', 'statsmodels': '0.13.5', 'sktime': '0.26.0', 'tbats': '1.1.3', 'pmdarima': '2.0.4', 'psutil': '5.9.0', 'markupsafe': '2.1.1', 'pickle5': 'Not installed', 'cloudpickle': '3.1.2', 'deprecation': '2.1.0', 'xxhash': '3.6.0', 'wurlitzer': '3.1.1'}, 'python': {'version': '3.10.12', 'machine': 'x86_64'}}
+  warnings.warn(
+
+2026-04-27 04:21:26,778:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/pycaret/internal/pipeline.py:148: UserWarning: Version mismatch:
+current: {'deps_info': {'pip': '22.3.1', 'setuptools': '65.6.3', 'pycaret': '3.3.2', 'IPython': '8.14.0', 'ipywidgets': '7.7.2', 'tqdm': '4.67.3', 'numpy': '1.23.5', 'pandas': '1.5.3', 'jinja2': '3.1.2', 'scipy': '1.11.4', 'joblib': '1.2.0', 'sklearn': '1.1.1', 'pyod': '3.2.1', 'imblearn': '0.14.1', 'category_encoders': '2.7.0', 'lightgbm': '4.6.0', 'numba': '0.65.1', 'requests': '2.28.1', 'matplotlib': '3.7.0', 'scikitplot': '0.3.7', 'yellowbrick': '1.5', 'plotly': '5.9.0', 'plotly-resampler': 'Not installed', 'kaleido': '1.2.0', 'schemdraw': '0.15', 'statsmodels': '0.13.5', 'sktime': '0.26.0', 'tbats': '1.1.3', 'pmdarima': '2.0.4', 'psutil': '5.9.0', 'markupsafe': '2.1.1', 'pickle5': 'Not installed', 'cloudpickle': '3.1.2', 'deprecation': '2.1.0', 'xxhash': '3.7.0', 'wurlitzer': '3.1.1'}, 'python': {'version': '3.10.12', 'machine': 'x86_64'}}
+pickle: {'deps_info': {'pip': '22.3.1', 'setuptools': '65.6.3', 'pycaret': '3.3.2', 'IPython': '8.14.0', 'ipywidgets': '7.7.2', 'tqdm': '4.67.3', 'numpy': '1.23.5', 'pandas': '1.5.3', 'jinja2': '3.1.2', 'scipy': '1.11.4', 'joblib': '1.2.0', 'sklearn': '1.1.1', 'pyod': '2.0.7', 'imblearn': '0.14.1', 'category_encoders': '2.7.0', 'lightgbm': '4.6.0', 'numba': '0.64.0', 'requests': '2.28.1', 'matplotlib': '3.7.0', 'scikitplot': '0.3.7', 'yellowbrick': '1.5', 'plotly': '5.9.0', 'plotly-resampler': 'Not installed', 'kaleido': '1.2.0', 'schemdraw': '0.15', 'statsmodels': '0.13.5', 'sktime': '0.26.0', 'tbats': '1.1.3', 'pmdarima': '2.0.4', 'psutil': '5.9.0', 'markupsafe': '2.1.1', 'pickle5': 'Not installed', 'cloudpickle': '3.1.2', 'deprecation': '2.1.0', 'xxhash': '3.6.0', 'wurlitzer': '3.1.1'}, 'python': {'version': '3.10.12', 'machine': 'x86_64'}}
+  warnings.warn(
+
+2026-04-27 04:22:59,251:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but OrdinalEncoder was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,897:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,909:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,912:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,915:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,917:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,920:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,922:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,926:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,928:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,931:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,934:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,938:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,941:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,944:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,946:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,949:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,951:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,955:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,957:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,960:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,962:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,965:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,968:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,972:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,975:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,979:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,981:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,985:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,988:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,992:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,994:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,997:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:18,999:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,003:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,006:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,009:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,012:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,015:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,018:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,022:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,025:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,028:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,031:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,034:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,038:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,041:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,043:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,046:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,048:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,052:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,054:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,057:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,059:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,063:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,065:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,068:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,070:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,074:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,078:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,082:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,085:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,089:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,092:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,095:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,098:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,102:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,104:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,109:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,112:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,117:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,119:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,122:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,125:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,128:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,130:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,133:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,135:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,139:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,141:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,147:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,150:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,155:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,159:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,163:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,167:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,171:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,174:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,179:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,182:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,187:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,190:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,195:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,198:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,204:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,208:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,213:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,216:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,220:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,223:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,230:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,234:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,238:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,241:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,244:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,247:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,250:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,252:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,256:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,258:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,261:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,263:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,267:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,269:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,272:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,275:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,279:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,281:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,286:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,289:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,292:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,294:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,298:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,300:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,303:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,306:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,309:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,311:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,316:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,318:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,321:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,323:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,327:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,329:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,333:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,336:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,340:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,343:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,347:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,350:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,353:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,355:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,359:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,361:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,364:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,366:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,369:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,371:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,374:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,376:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,380:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,382:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,385:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,388:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,392:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,394:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,397:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,400:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,403:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,405:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,408:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,410:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,415:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,417:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,421:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,423:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,427:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,429:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,435:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,440:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,444:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,447:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,453:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,455:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,458:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,461:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,464:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,466:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,469:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,471:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,474:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,476:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,480:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,482:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,485:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,487:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,490:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,492:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,496:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,498:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,501:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,503:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,506:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,508:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,511:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,513:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,516:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,518:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,522:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,524:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,527:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,529:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,533:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,535:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,540:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,543:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,546:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,548:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,551:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,553:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,556:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,558:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,561:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,564:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,567:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,569:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,572:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,574:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,578:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,579:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,583:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,584:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,588:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,590:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,593:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,595:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,598:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,600:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,604:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,606:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,609:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,611:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,614:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,616:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,619:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,621:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,624:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,627:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,630:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,632:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,636:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,638:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,643:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,645:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,649:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,651:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,655:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,657:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,660:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,662:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,666:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,668:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,671:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,673:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,676:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,678:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,681:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,683:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,687:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,689:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,692:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,694:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,698:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,700:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,703:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,705:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,708:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,710:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,713:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,716:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,719:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,721:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,724:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,726:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,729:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,731:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,735:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,737:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,741:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,743:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,747:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,757:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,760:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,762:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,766:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,768:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,771:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,773:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,776:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,778:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,781:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,783:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,786:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,788:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,791:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,795:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,798:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,800:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,804:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,806:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,810:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,813:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,816:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,818:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,822:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,824:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,827:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,829:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,832:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,835:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,838:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,840:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,844:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,847:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,850:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,852:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,856:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,858:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,862:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,864:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,867:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,869:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,873:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,875:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,878:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,880:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,883:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,885:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,888:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,890:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,893:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,895:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,898:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,900:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,903:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,905:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,908:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,910:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,914:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,916:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,919:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,921:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,924:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,926:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,929:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,932:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,935:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,938:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,941:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,944:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,947:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,949:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,952:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,954:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,958:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,961:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,964:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,967:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,970:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,972:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,975:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,979:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,983:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,986:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,989:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,991:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,994:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:19,996:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,001:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,004:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,009:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,011:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,014:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,016:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,019:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,023:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,027:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,031:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,035:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,037:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,042:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,046:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,050:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,052:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,056:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,058:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,061:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,063:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,067:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,069:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,072:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,075:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,079:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,081:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,084:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,086:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,090:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,092:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,095:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,097:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,100:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
+2026-04-27 04:23:20,102:WARNING:/local_disk0/.ephemeral_nfs/envs/pythonEnv-1770f52a-b061-4423-9d26-fcd8daa79dcf/lib/python3.10/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but GradientBoostingRegressor was fitted with feature names
+  warnings.warn(
+
