@@ -255,6 +255,7 @@ export default function CohortDrillDown({ state, cancerSite, onBack, theme }: Co
   const tooltipStyle = {
     backgroundColor: isDark ? '#0f172a' : '#ffffff',
     border: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
+    color: isDark ? '#e2e8f0' : '#0f172a',
     borderRadius: '10px',
     fontSize: 11,
     boxShadow: '0 10px 25px rgba(0,0,0,0.25)',
@@ -414,6 +415,7 @@ export default function CohortDrillDown({ state, cancerSite, onBack, theme }: Co
                       />
                       <ReTooltip
                         contentStyle={tooltipStyle}
+                        itemStyle={{ color: isDark ? '#e2e8f0' : '#0f172a' }}
                         labelStyle={{ color: isDark ? '#fff' : '#0f172a', fontWeight: 600 }}
                         formatter={(v: number) => [`${v.toFixed(4)}`, 'Avg M/I ratio']}
                       />
@@ -476,6 +478,7 @@ export default function CohortDrillDown({ state, cancerSite, onBack, theme }: Co
                       />
                       <ReTooltip
                         contentStyle={tooltipStyle}
+                        itemStyle={{ color: isDark ? '#e2e8f0' : '#0f172a' }}
                         labelStyle={{ color: isDark ? '#fff' : '#0f172a', fontWeight: 600 }}
                         formatter={(v: number, name: string) => [`${v.toFixed(1)} / 100K`, name === 'incidence' ? 'Incidence' : 'Mortality']}
                       />
@@ -517,7 +520,11 @@ export default function CohortDrillDown({ state, cancerSite, onBack, theme }: Co
                           axisLine={false} tickLine={false}
                           tickFormatter={(v: string) => v.replace(/_/g, ' ')}
                         />
-                        <ReTooltip contentStyle={tooltipStyle} formatter={(v: number) => [v.toLocaleString(), 'Cohorts']} />
+                        <ReTooltip
+                          contentStyle={tooltipStyle}
+                          itemStyle={{ color: isDark ? '#e2e8f0' : '#0f172a' }}
+                          formatter={(v: number) => [v.toLocaleString(), 'Cohorts']}
+                        />
                         <Bar dataKey="value" radius={[0, 4, 4, 0]} maxBarSize={16}>
                           {priorityDist.map((entry, i) => (
                             <Cell key={i} fill={PRIORITY_COLORS[entry.priority as Priority] ?? PRIORITY_COLORS.STANDARD} />

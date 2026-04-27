@@ -148,6 +148,7 @@ export default function ResourcePlanner({ theme, onSimulationResult }: ResourceP
   const tooltipStyle = {
     backgroundColor: isDark ? '#0f172a' : '#ffffff',
     border: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
+    color: isDark ? '#e2e8f0' : '#0f172a',
     borderRadius: 8,
     fontSize: 11,
   }
@@ -235,6 +236,7 @@ export default function ResourcePlanner({ theme, onSimulationResult }: ResourceP
                     />
                     <ReTooltip
                       contentStyle={tooltipStyle}
+                      itemStyle={{ color: isDark ? '#e2e8f0' : '#0f172a' }}
                       labelStyle={{ color: isDark ? '#fff' : '#0f172a', fontWeight: 600 }}
                       formatter={(v: number, _: string, entry: any) => [
                         `${v > 0 ? '+' : ''}${v.toLocaleString()} machines`,
