@@ -1,0 +1,28 @@
+cancer_site,avg_forecasted_incidence_rate,avg_mi_ratio
+All Cancer Sites Combined,435.65,0.3821
+Female Breast,125.9,0.1804
+Prostate,92.34,0.1764
+Lung and Bronchus,56.48,0.703
+Colon and Rectum,34.65,0.3565
+"Female Breast, <i>in situ</i>",29.37,
+"Corpus and Uterus, NOS",27.87,0.2031
+Melanomas of the Skin,25.0,0.1636
+Urinary Bladder,20.33,0.2355
+Non-Hodgkin Lymphoma,18.71,0.3336
+Kidney and Renal Pelvis,17.91,0.2569
+Thyroid,15.97,0.059
+Leukemias,14.05,0.5154
+Pancreas,13.33,0.8585
+Oral Cavity and Pharynx,12.31,0.2468
+Ovary,9.84,0.6333
+Liver and Intrahepatic Bile Duct,8.84,0.8377
+Cervix,7.07,0.3084
+Myeloma,6.75,0.5509
+Brain and Other Nervous System,6.54,0.6519
+Stomach,5.94,0.5492
+Testis,5.93,0.0524
+Esophagus,4.71,0.8551
+Larynx,3.04,0.3105
+Hodgkin Lymphoma,2.67,0.1467
+Mesothelioma,0.87,0.771
+Kaposi Sarcoma,0.36,
