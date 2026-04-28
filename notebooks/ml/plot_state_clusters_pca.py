@@ -62,7 +62,7 @@ def plot_state_clusters_pca(
     spark,
     out_dbfs_path: str = DEFAULT_OUT_DBFS,
     annotate: bool = True,
-    label_mode: str = "auto",
+    label_mode: str = "all",
     max_labels_per_cluster: int = 8,
 ) -> str:
     """
@@ -155,7 +155,7 @@ def plot_state_clusters_pca(
             fontsize=10,
         )
 
-    # Labels: de-clutter with adjustText when available; otherwise label a sparse subset.
+    # Labels: show all states by default; use adjustText to reduce overlap when available.
     if annotate:
         texts = []
 
