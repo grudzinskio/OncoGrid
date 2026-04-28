@@ -18,6 +18,7 @@ from datetime import datetime
 from pathlib import PurePosixPath
 
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 import numpy as np
 import pandas as pd
 from sklearn.decomposition import PCA
@@ -61,6 +62,8 @@ def plot_state_clusters_pca(
     spark,
     out_dbfs_path: str = DEFAULT_OUT_DBFS,
     annotate: bool = True,
+    label_mode: str = "auto",
+    max_labels_per_cluster: int = 8,
 ) -> str:
     """
     Builds a 2D PCA projection scatter plot for the state feature matrix.
@@ -94,29 +97,131 @@ def plot_state_clusters_pca(
             labels = merged["cluster_id"].fillna(-1).astype(int).values
             n_clusters = len(set(labels)) - (1 if -1 in set(labels) else 0)
 
+    # --- Aesthetics: match slide-like dark theme
+    bg = "#0f172a"  # slate/navy (Tailwind slate-900)
+    fg = "#e5e7eb"  # light text (Tailwind gray-200)
+    grid = "#334155"  # slate-700
+
+    # Cluster palette (mint + bright blue + warm accent), loops if k > len(palette)
+    palette = ["#34d399", "#60a5fa", "#f59e0b", "#a78bfa", "#fb7185"]
+
     fig, ax = plt.subplots(figsize=(12, 8))
+    fig.patch.set_facecolor(bg)
+    ax.set_facecolor(bg)
+
+    # Points
     if labels is None:
-        scatter = ax.scatter(X_pca[:, 0], X_pca[:, 1], s=80, alpha=0.85, color="#2563eb")
+        point_colors = ["#60a5fa"] * len(states)
+        used_clusters: list[int] = []
     else:
-        scatter = ax.scatter(
-            X_pca[:, 0],
-            X_pca[:, 1],
-            c=labels,
-            cmap="tab10",
-            s=80,
-            alpha=0.85,
+        used_clusters = sorted([c for c in set(labels) if c != -1])
+        point_colors = [
+            (palette[l % len(palette)] if l != -1 else "#94a3b8")  # slate-400 for unknown
+            for l in labels
+        ]
+
+    ax.scatter(
+        X_pca[:, 0],
+        X_pca[:, 1],
+        s=90,
+        alpha=0.9,
+        c=point_colors,
+        edgecolors="#0b1220",
+        linewidths=0.8,
+    )
+
+    # Discrete legend (categorical, not a colorbar)
+    if labels is not None and used_clusters:
+        handles = [
+            Line2D(
+                [0],
+                [0],
+                marker="o",
+                color="none",
+                label=f"Cluster {c}",
+                markerfacecolor=palette[c % len(palette)],
+                markeredgecolor="#0b1220",
+                markersize=10,
+            )
+            for c in used_clusters
+        ]
+        ax.legend(
+            handles=handles,
+            loc="upper left",
+            frameon=True,
+            facecolor=bg,
+            edgecolor=grid,
+            labelcolor=fg,
+            fontsize=10,
         )
-        plt.colorbar(scatter, ax=ax, label="Cluster")
 
+    # Labels: de-clutter with adjustText when available; otherwise label a sparse subset.
     if annotate:
-        for i, state in enumerate(states):
-            ax.annotate(state, (X_pca[i, 0], X_pca[i, 1]), fontsize=7, alpha=0.7)
+        texts = []
 
-    ax.set_xlabel(f"PC1 ({pca.explained_variance_ratio_[0]:.1%} variance)")
-    ax.set_ylabel(f"PC2 ({pca.explained_variance_ratio_[1]:.1%} variance)")
+        def _indices_to_label() -> list[int]:
+            if labels is None:
+                # No clusters available: label a small, readable subset by distance from PCA center.
+                center = X_pca.mean(axis=0, keepdims=True)
+                d = np.linalg.norm(X_pca - center, axis=1)
+                n = min(len(states), max_labels_per_cluster * 3)
+                return list(np.argsort(d)[::-1][:n])
+
+            idxs: list[int] = []
+            for c in used_clusters:
+                cluster_idx = np.where(labels == c)[0]
+                if cluster_idx.size == 0:
+                    continue
+                center = X_pca[cluster_idx].mean(axis=0, keepdims=True)
+                d = np.linalg.norm(X_pca[cluster_idx] - center, axis=1)
+                take = min(max_labels_per_cluster, cluster_idx.size)
+                chosen = cluster_idx[np.argsort(d)[::-1][:take]]
+                idxs.extend(chosen.tolist())
+            # Stable order (left-to-right) improves readability
+            idxs = sorted(set(idxs), key=lambda i: X_pca[i, 0])
+            return idxs
+
+        chosen_idxs = list(range(len(states))) if label_mode == "all" else _indices_to_label()
+        for i in chosen_idxs:
+            texts.append(
+                ax.text(
+                    X_pca[i, 0],
+                    X_pca[i, 1],
+                    states[i],
+                    fontsize=8,
+                    color=fg,
+                    alpha=0.9,
+                )
+            )
+
+        # "auto" tries adjustText if installed; "adjust" forces it; "sparse" never uses it.
+        use_adjust = label_mode in ("auto", "adjust")
+        if use_adjust:
+            try:
+                from adjustText import adjust_text  # type: ignore
+
+                adjust_text(
+                    texts,
+                    ax=ax,
+                    expand_points=(1.2, 1.3),
+                    expand_text=(1.05, 1.15),
+                    force_points=(0.1, 0.2),
+                    force_text=(0.2, 0.4),
+                    arrowprops=dict(arrowstyle="-", color=grid, lw=0.6, alpha=0.8),
+                )
+            except Exception:
+                # If adjustText isn't available, we still get the sparse labeling fallback above.
+                pass
+
+    ax.set_xlabel(f"PC1 ({pca.explained_variance_ratio_[0]:.1%} variance)", color=fg)
+    ax.set_ylabel(f"PC2 ({pca.explained_variance_ratio_[1]:.1%} variance)", color=fg)
+    ax.tick_params(colors=fg)
+    for spine in ax.spines.values():
+        spine.set_color(grid)
+    ax.grid(True, color=grid, alpha=0.35, linewidth=0.8)
 
     title_suffix = f"(k={n_clusters}) " if n_clusters is not None else ""
-    ax.set_title(f"State Clusters {title_suffix}— PCA Projection")
+    ax.set_title(f"State Clusters {title_suffix}— PCA Projection", color=fg, fontsize=14, pad=14)
 
     plt.tight_layout()
 
