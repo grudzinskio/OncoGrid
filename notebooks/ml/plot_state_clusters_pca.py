@@ -184,13 +184,16 @@ def plot_state_clusters_pca(
         chosen_idxs = list(range(len(states))) if label_mode == "all" else _indices_to_label()
         for i in chosen_idxs:
             texts.append(
-                ax.text(
-                    X_pca[i, 0],
-                    X_pca[i, 1],
+                ax.annotate(
                     states[i],
+                    (X_pca[i, 0], X_pca[i, 1]),
+                    xytext=(5, 5),  # pixels/points offset: right + up
+                    textcoords="offset points",
                     fontsize=8,
                     color=fg,
                     alpha=0.9,
+                    ha="left",
+                    va="bottom",
                 )
             )
 
