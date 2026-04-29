@@ -10,7 +10,25 @@ export interface AgentChatResponse {
   served_model_name?: string | null
 }
 
-export async function postAgentChat(payload: { messages: ChatMessage[] } | { message: string }): Promise<AgentChatResponse> {
+export interface AgentUiContext {
+  selected_state?: string | null
+  selected_cancer_site?: string | null
+  map_metric?: string | null
+  state_summary?: {
+    total_projected_patients?: number | null
+    total_machines_needed?: number | null
+    high_priority_count?: number | null
+    top_cancer_sites?: string[]
+  } | null
+  allocation_summary?: {
+    sites?: number
+    states?: number
+    facilities?: number
+    total_machines?: number
+  } | null
+}
+
+export async function postAgentChat(payload: ({ messages: ChatMessage[] } | { message: string }) & { context?: AgentUiContext }): Promise<AgentChatResponse> {
   const res = await fetch('/api/agent/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

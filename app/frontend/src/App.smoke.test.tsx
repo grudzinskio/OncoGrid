@@ -2,18 +2,42 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
 import { vi } from 'vitest'
-import { postAllocate } from './api/simulations'
 
-vi.mock('./api/simulations', () => ({
-  postAllocate: vi.fn().mockResolvedValue({ sites: [], facilities: [] }),
-}))
+const getStateOverview = vi.fn().mockResolvedValue({
+  state: 'Florida',
+  cancer_sites: [{ cancer_site: 'Lung and Bronchus' }],
+  total_projected_patients: 100,
+  total_machines_needed: 3,
+  high_priority_count: 2,
+  top_risk_cohorts: [],
+})
 
-vi.mock('./api/overview', () => ({
-  fetchStateOverview: vi.fn().mockResolvedValue({ cancer_sites: [] }),
+const getCohorts = vi.fn().mockResolvedValue({ state: 'Florida', cancer_site: 'Lung and Bronchus', cohorts: [] })
+const warmCohortsForState = vi.fn()
+
+vi.mock('./data/DemoDataProvider', () => ({
+  useDemoData: () => ({
+    preloadStatus: { mapReady: true, errors: [] },
+    states: ['Florida', 'Texas'],
+    allStatesOverview: { states: [] },
+    defaultAllocation: { sites: [], facilities: [], total_machines: 300, weights: {}, n_requested: 48 },
+    forecastFilters: null,
+    defaultForecastSeries: null,
+    getStateOverview,
+    peekStateOverview: vi.fn().mockReturnValue(null),
+    getCohorts,
+    peekCohorts: vi.fn().mockReturnValue(null),
+    getForecastFilters: vi.fn().mockResolvedValue({ states: ['Florida'], cancer_sites: ['All Cancer Sites Combined'], genders: ['Male and Female'] }),
+    getForecastSeries: vi.fn().mockResolvedValue({ state: 'Florida', cancer_site: 'All Cancer Sites Combined', gender: 'Male and Female', best_model: 'demo', mae: 0, cluster_id: null, data_points: [] }),
+    warmCohortsForState,
+    rerunAllocation: vi.fn().mockResolvedValue({ sites: [], facilities: [], total_machines: 300, weights: {}, n_requested: 48 }),
+  }),
 }))
 
 vi.mock('./components/USMap', () => ({
-  default: () => <div>Mock Map View</div>,
+  default: ({ onStateClick }: { onStateClick: (state: string) => void }) => (
+    <button type="button" onClick={() => onStateClick('Florida')}>Mock Map View</button>
+  ),
 }))
 
 vi.mock('./components/CohortsLanding', () => ({
@@ -33,7 +57,9 @@ vi.mock('./components/ForecastView', () => ({
 }))
 
 vi.mock('./components/AgentChat', () => ({
-  default: () => <div>Mock Agent Chat</div>,
+  default: ({ context }: { context?: { selected_state?: string | null } }) => (
+    <div>Mock Agent Chat {context?.selected_state}</div>
+  ),
 }))
 
 describe('App smoke tests', () => {
@@ -41,7 +67,7 @@ describe('App smoke tests', () => {
     vi.clearAllMocks()
   })
 
-  it('renders core navigation controls', async () => {
+  it('renders core navigation controls without a standalone agent page', () => {
     render(<App />)
 
     expect(screen.getByRole('button', { name: 'Map' })).toBeInTheDocument()
@@ -49,18 +75,12 @@ describe('App smoke tests', () => {
     expect(screen.getByRole('button', { name: 'Planner' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Forecast' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Agent' })).toBeInTheDocument()
-
-    await waitFor(() => {
-      expect(postAllocate).toHaveBeenCalled()
-    })
+    expect(screen.queryByRole('button', { name: 'Agent', hidden: true })).toBeInTheDocument()
   })
 
   it('navigates between core views', async () => {
     const user = userEvent.setup()
     render(<App />)
-    await waitFor(() => {
-      expect(postAllocate).toHaveBeenCalled()
-    })
 
     expect(screen.getByText('Mock Map View')).toBeInTheDocument()
 
@@ -72,8 +92,18 @@ describe('App smoke tests', () => {
 
     await user.click(screen.getByRole('button', { name: 'Forecast' }))
     expect(screen.getByText('Mock Forecast View')).toBeInTheDocument()
+  })
 
+  it('opens the docked agent on the map with selected-state context', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByText('Mock Map View'))
+    await waitFor(() => expect(getStateOverview).toHaveBeenCalledWith('Florida'))
     await user.click(screen.getByRole('button', { name: 'Agent' }))
-    expect(screen.getByText('Mock Agent Chat')).toBeInTheDocument()
+
+    expect(screen.getByText('Mock Agent Chat Florida')).toBeInTheDocument()
+    expect(warmCohortsForState).toHaveBeenCalled()
   })
 })
+

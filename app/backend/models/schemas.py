@@ -210,6 +210,7 @@ class AgentChatRequest(BaseModel):
 
     message: str | None = None
     messages: list[ChatMessageIn] | None = None
+    context: dict | None = None
 
 
 class AgentChatResponse(BaseModel):

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { fetchCohorts, type CohortRow } from '../api/cohorts'
+import { type CohortRow } from '../api/cohorts'
 import { cohortFlagExplanation, cohortFlagSummary } from '../utils/cohortFlagExplanation'
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip as ReTooltip,
@@ -17,6 +17,7 @@ import Button from './shared/Button'
 import Drawer from './shared/Drawer'
 import { cn } from '../utils/cn'
 import { PRIORITY_COLORS, PRIORITY_ORDER, type Priority } from '../theme'
+import { useDemoData } from '../data/DemoDataProvider'
 
 interface CohortDrillDownProps {
   state: string
@@ -57,6 +58,7 @@ function AvgRefLabel({ viewBox, value, isDark }: LabelProps & { value: string; i
 
 export default function CohortDrillDown({ state, cancerSite, onBack, theme }: CohortDrillDownProps) {
   const isDark = theme === 'dark'
+  const { getCohorts, peekCohorts } = useDemoData()
   const [cohorts, setCohorts] = useState<CohortRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -70,13 +72,20 @@ export default function CohortDrillDown({ state, cancerSite, onBack, theme }: Co
   const [detailRow, setDetailRow] = useState<CohortRow | null>(null)
 
   useEffect(() => {
+    const cached = peekCohorts(state, cancerSite)
+    if (cached) {
+      setCohorts(cached.cohorts)
+      setLoading(false)
+      setError(null)
+      return
+    }
     setLoading(true)
     setError(null)
-    fetchCohorts(state, cancerSite)
+    getCohorts(state, cancerSite)
       .then(data => setCohorts(data.cohorts))
       .catch(e => setError(String(e)))
       .finally(() => setLoading(false))
-  }, [state, cancerSite])
+  }, [cancerSite, getCohorts, peekCohorts, state])
 
   const priorities = useMemo(() => {
     const set = new Set<string>()

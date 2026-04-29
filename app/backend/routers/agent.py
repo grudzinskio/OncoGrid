@@ -12,14 +12,50 @@ router = APIRouter(prefix="/api/agent", tags=["agent"])
 
 
 def _to_payload(req: AgentChatRequest) -> list[dict[str, str]]:
+    context_message = _context_message(req.context)
     if req.messages and len(req.messages) > 0:
-        return [{"role": m.role, "content": m.content} for m in req.messages]
+        payload = [{"role": m.role, "content": m.content} for m in req.messages]
+        return ([context_message] if context_message else []) + payload
     if req.message and req.message.strip():
-        return [{"role": "user", "content": req.message.strip()}]
+        payload = [{"role": "user", "content": req.message.strip()}]
+        return ([context_message] if context_message else []) + payload
     raise HTTPException(
         status_code=400,
         detail="Provide either a non-empty `message` or a non-empty `messages` list.",
     )
+
+
+def _context_message(context: dict | None) -> dict[str, str] | None:
+    if not context:
+        return None
+
+    summary = context.get("state_summary") or {}
+    allocation = context.get("allocation_summary") or {}
+    parts = [
+        "Current OncoGrid UI context for this user turn:",
+        f"selected_state={context.get('selected_state') or 'none'}",
+        f"selected_cancer_site={context.get('selected_cancer_site') or 'none'}",
+        f"map_metric={context.get('map_metric') or 'unknown'}",
+    ]
+    if summary:
+        parts.extend([
+            f"state_total_projected_patients={summary.get('total_projected_patients')}",
+            f"state_total_machines_needed={summary.get('total_machines_needed')}",
+            f"state_high_priority_count={summary.get('high_priority_count')}",
+            f"top_cancer_sites={', '.join(summary.get('top_cancer_sites') or [])}",
+        ])
+    if allocation:
+        parts.extend([
+            f"allocation_sites={allocation.get('sites')}",
+            f"allocation_states={allocation.get('states')}",
+            f"facility_count={allocation.get('facilities')}",
+            f"total_machines={allocation.get('total_machines')}",
+        ])
+
+    return {
+        "role": "system",
+        "content": "\n".join(parts),
+    }
 
 
 @router.post("/chat", response_model=AgentChatResponse)

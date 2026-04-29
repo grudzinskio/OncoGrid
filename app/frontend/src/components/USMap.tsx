@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react'
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import MapGL from 'react-map-gl/maplibre'
 import { DeckGL } from '@deck.gl/react'
 import { GeoJsonLayer, ScatterplotLayer } from '@deck.gl/layers'
@@ -11,7 +11,7 @@ import type { Feature, FeatureCollection, Polygon, MultiPolygon } from 'geojson'
 import { MAP_STYLE, MAP_STYLE_LIGHT, PRIORITY_COLORS, type Priority } from '../theme'
 import Button from './shared/Button'
 import { cn } from '../utils/cn'
-import { fetchAllStatesOverview, type StateSummary } from '../api/overview'
+import { type AllStatesOverviewResponse, type StateSummary } from '../api/overview'
 import type { AllocatedSite, FacilityLocation } from '../api/simulations'
 
 /** Returns the bounding-box centroid [lon, lat] of any GeoJSON polygon feature. */
@@ -100,22 +100,26 @@ interface USMapProps {
   theme: 'dark' | 'light'
   allocatedSites?: AllocatedSite[]
   facilityLocations?: FacilityLocation[]
+  allStatesOverview?: AllStatesOverviewResponse | null
+  metric: MapMetric
+  onMetricChange: (metric: MapMetric) => void
 }
 
 /** Score [0,1] → amber (#f59e0b) to red (#dc2626) RGBA */
-function scoreToColor(score: number): [number, number, number, number] {
-  const t = Math.max(0, Math.min(1, score))
-  const r = Math.round(245 + (220 - 245) * t)
-  const g = Math.round(158 + (38  - 158) * t)
-  const b = Math.round(11  + (38  - 11)  * t)
-  return [r, g, b, 220]
-}
-
 const INITIAL_VIEW = { longitude: -98.5, latitude: 39.5, zoom: 3.5, pitch: 0, bearing: 0 }
 
-type MapMetric = 'highPriority' | 'machines' | 'worstPriority'
+export type MapMetric = 'highPriority' | 'machines' | 'worstPriority'
 
-export default function USMap({ selectedState, onStateClick, theme, allocatedSites = [], facilityLocations = [] }: USMapProps) {
+export default function USMap({
+  selectedState,
+  onStateClick,
+  theme,
+  allocatedSites = [],
+  facilityLocations = [],
+  allStatesOverview,
+  metric,
+  onMetricChange,
+}: USMapProps) {
   const isDark = theme === 'dark'
   const [geoData, setGeoData] = useState<FeatureCollection | null>(null)
   const [stateSummaries, setStateSummaries] = useState<globalThis.Map<string, StateSummary>>(new globalThis.Map())
@@ -127,7 +131,12 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
   const [showHeatmap, setShowHeatmap] = useState(true)
   const [viewState, setViewState] = useState(INITIAL_VIEW)
   const [webglReady, setWebglReady] = useState(false)
-  const [metric, setMetric] = useState<MapMetric>('highPriority')
+  const viewStateFrame = useRef<number | null>(null)
+  const pendingViewState = useRef<typeof INITIAL_VIEW | null>(null)
+  const tooltipFrame = useRef<number | null>(null)
+  const pendingTooltip = useRef<TooltipState | null>(null)
+  const dotTooltipFrame = useRef<number | null>(null)
+  const pendingDotTooltip = useRef<DotTooltipState | null>(null)
 
   // Signal GL readiness after the first render so HeatmapLayer is only mounted
   // once the DeckGL device exists. useEffect fires after paint, which is late
@@ -135,10 +144,7 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
   useEffect(() => { setWebglReady(true) }, [])
 
   useEffect(() => {
-    Promise.all([
-      fetch(US_TOPOJSON_URL).then(r => r.json() as Promise<Topology>),
-      fetchAllStatesOverview(),
-    ]).then(([topology, overview]) => {
+    fetch(US_TOPOJSON_URL).then(r => r.json() as Promise<Topology>).then(topology => {
       const topo = topology as Topology & { objects: { states: GeometryObject } }
       const geo = topojson.feature(topo, topo.objects.states) as unknown as FeatureCollection
       const features = geo.features.map((f: Feature) => {
@@ -146,22 +152,25 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
         return { ...f, properties: { ...f.properties, stateName: FIPS_TO_STATE[id] ?? '' } }
       })
       setGeoData({ type: 'FeatureCollection', features })
+    }).catch(console.error)
+  }, [])
 
-      const summaryMap = new globalThis.Map(overview.states.map(s => [s.state, s]))
+  useEffect(() => {
+    if (!allStatesOverview) return
+      const summaryMap = new globalThis.Map(allStatesOverview.states.map(s => [s.state, s]))
       setStateSummaries(summaryMap)
 
       // Compute range for color scale
-      const counts = overview.states.map(s => s.high_priority_count).filter(c => c > 0)
+      const counts = allStatesOverview.states.map(s => s.high_priority_count).filter(c => c > 0)
       if (counts.length > 0) {
         setHpRange([Math.min(...counts), Math.max(...counts)])
       }
 
-      const machines = overview.states.map(s => s.total_machines_needed).filter(m => m > 0)
+      const machines = allStatesOverview.states.map(s => s.total_machines_needed).filter(m => m > 0)
       if (machines.length > 0) {
         setMachinesRange([Math.min(...machines), Math.max(...machines)])
       }
-    }).catch(console.error)
-  }, [])
+  }, [allStatesOverview])
 
   const normalize = useCallback((value: number, range: [number, number]) => {
     const [lo, hi] = range
@@ -191,13 +200,48 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
     return { title: 'Worst priority · OncoGrid', lo: 0, hi: 0 }
   }, [metric, hpRange, machinesRange])
 
+  const scheduleTooltip = useCallback((next: TooltipState | null) => {
+    pendingTooltip.current = next
+    if (tooltipFrame.current !== null) return
+    tooltipFrame.current = window.requestAnimationFrame(() => {
+      tooltipFrame.current = null
+      setTooltip(pendingTooltip.current)
+    })
+  }, [])
+
+  const scheduleDotTooltip = useCallback((next: DotTooltipState | null) => {
+    pendingDotTooltip.current = next
+    if (dotTooltipFrame.current !== null) return
+    dotTooltipFrame.current = window.requestAnimationFrame(() => {
+      dotTooltipFrame.current = null
+      setDotTooltip(pendingDotTooltip.current)
+    })
+  }, [])
+
+  const scheduleViewState = useCallback((next: typeof INITIAL_VIEW) => {
+    pendingViewState.current = next
+    if (viewStateFrame.current !== null) return
+    viewStateFrame.current = window.requestAnimationFrame(() => {
+      viewStateFrame.current = null
+      if (pendingViewState.current) setViewState(pendingViewState.current)
+    })
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (tooltipFrame.current !== null) window.cancelAnimationFrame(tooltipFrame.current)
+      if (dotTooltipFrame.current !== null) window.cancelAnimationFrame(dotTooltipFrame.current)
+      if (viewStateFrame.current !== null) window.cancelAnimationFrame(viewStateFrame.current)
+    }
+  }, [])
+
   const handleHover = useCallback((info: PickingInfo) => {
-    setDotTooltip(null)
+    scheduleDotTooltip(null)
     if (info.object && info.coordinate) {
       const stateName: string = (info.object as Feature).properties?.stateName ?? ''
-      if (!stateName) { setTooltip(null); return }
+      if (!stateName) { scheduleTooltip(null); return }
       const summary = stateSummaries.get(stateName)
-      setTooltip({
+      scheduleTooltip({
         x: info.x,
         y: info.y,
         stateName,
@@ -207,9 +251,9 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
         noData: !summary,
       })
     } else {
-      setTooltip(null)
+      scheduleTooltip(null)
     }
-  }, [stateSummaries])
+  }, [scheduleDotTooltip, scheduleTooltip, stateSummaries])
 
   const handleClick = useCallback((info: PickingInfo) => {
     if (info.object) {
@@ -219,15 +263,15 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
         onStateClick(stateName)
         try {
           const [lon, lat] = getFeatureCentroid(feature)
-          setViewState(prev => ({ ...prev, longitude: lon, latitude: lat, zoom: 5, pitch: 40 }))
+          scheduleViewState({ ...viewState, longitude: lon, latitude: lat, zoom: 5, pitch: 40 })
         } catch {
-          setViewState(prev => ({ ...prev, zoom: 5, pitch: 40 }))
+          scheduleViewState({ ...viewState, zoom: 5, pitch: 40 })
         }
       }
     }
-  }, [onStateClick])
+  }, [onStateClick, scheduleViewState, viewState])
 
-  const layers = geoData
+  const layers = useMemo(() => geoData
     ? [
         new GeoJsonLayer({
           id: 'states',
@@ -238,20 +282,18 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
           lineWidthMinPixels: 1,
           getFillColor: (f: Feature) => {
             const stateName: string = (f as Feature).properties?.stateName ?? ''
-            const isHovered = tooltip?.stateName === stateName
-
             if (!showChoropleth) {
               // Muted flat fill so borders stay visible but dots pop
-              const a = isHovered ? 55 : 28
+              const a = 28
               return isDark ? [30, 41, 59, a] : [203, 213, 225, a]
             }
 
             const summary = stateSummaries.get(stateName)
-            const opacity = isHovered ? 0.95 : 0.75
+            const opacity = 0.75
 
             // State not in the model at all → distinct "no data" slate color
             if (!summary) {
-              const noDataOpacity = Math.round((isHovered ? 0.75 : 0.55) * 255)
+              const noDataOpacity = Math.round(0.55 * 255)
               return isDark
                 ? [51, 65, 85, noDataOpacity]   // slate-700
                 : [148, 163, 184, noDataOpacity] // slate-400
@@ -278,7 +320,7 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
             return stateName === selectedState ? 2 : 1
           },
           updateTriggers: {
-            getFillColor: [stateSummaries, selectedState, tooltip?.stateName, hpRange, machinesRange, isDark, metric, showChoropleth],
+            getFillColor: [stateSummaries, hpRange, machinesRange, isDark, metric, showChoropleth],
             getLineColor: [selectedState],
             getLineWidth: [selectedState],
           },
@@ -346,10 +388,10 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
             pickable: true,
             updateTriggers: { data: [allocatedSites] },
             onHover: (info: PickingInfo) => {
-              setTooltip(null)
+              scheduleTooltip(null)
               if (info.object && info.coordinate) {
                 const d = info.object as AllocatedSite
-                setDotTooltip({
+                scheduleDotTooltip({
                   x: info.x,
                   y: info.y,
                   state: d.state,
@@ -362,20 +404,41 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
                   nearest_facility_dist_km: d.nearest_facility_dist_km,
                 })
               } else {
-                setDotTooltip(null)
+                scheduleDotTooltip(null)
               }
             },
             onClick: (info: PickingInfo) => {
               if (info.object) {
                 const d = info.object as AllocatedSite
                 onStateClick(d.state)
-                setViewState(prev => ({ ...prev, longitude: d.longitude, latitude: d.latitude, zoom: 5, pitch: 40 }))
+                scheduleViewState({ ...viewState, longitude: d.longitude, latitude: d.latitude, zoom: 5, pitch: 40 })
               }
             },
           }),
         ] : []),
       ]
-    : []
+    : [], [
+      allocatedSites,
+      facilityLocations,
+      geoData,
+      handleClick,
+      handleHover,
+      hpRange,
+      isDark,
+      machinesRange,
+      metric,
+      normalize,
+      onStateClick,
+      scheduleDotTooltip,
+      scheduleTooltip,
+      scheduleViewState,
+      selectedState,
+      showChoropleth,
+      showHeatmap,
+      stateSummaries,
+      viewState,
+      webglReady,
+    ])
 
   const [lo, hi] = metric === 'machines' ? machinesRange : hpRange
 
@@ -383,7 +446,7 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
     <div className="w-full h-full relative">
       <DeckGL
         viewState={viewState}
-        onViewStateChange={({ viewState: vs }) => setViewState(vs as typeof INITIAL_VIEW)}
+        onViewStateChange={({ viewState: vs }) => scheduleViewState(vs as typeof INITIAL_VIEW)}
         controller
         layers={layers}
         style={{ position: 'absolute', inset: '0' }}
@@ -532,13 +595,13 @@ export default function USMap({ selectedState, onStateClick, theme, allocatedSit
           </div>
 
           <div className="mt-2 flex flex-wrap gap-2">
-            <Button theme={theme} size="sm" variant={metric === 'highPriority' ? 'primary' : 'secondary'} onClick={() => setMetric('highPriority')}>
+            <Button theme={theme} size="sm" variant={metric === 'highPriority' ? 'primary' : 'secondary'} onClick={() => onMetricChange('highPriority')}>
               Risk
             </Button>
-            <Button theme={theme} size="sm" variant={metric === 'machines' ? 'primary' : 'secondary'} onClick={() => setMetric('machines')}>
+            <Button theme={theme} size="sm" variant={metric === 'machines' ? 'primary' : 'secondary'} onClick={() => onMetricChange('machines')}>
               Machines
             </Button>
-            <Button theme={theme} size="sm" variant={metric === 'worstPriority' ? 'primary' : 'secondary'} onClick={() => setMetric('worstPriority')}>
+            <Button theme={theme} size="sm" variant={metric === 'worstPriority' ? 'primary' : 'secondary'} onClick={() => onMetricChange('worstPriority')}>
               Priority
             </Button>
           </div>

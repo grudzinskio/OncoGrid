@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { fetchStates } from '../api/states'
-import { fetchStateOverview } from '../api/overview'
 import Card from './shared/Card'
 import SectionHeader from './shared/SectionHeader'
 import Button from './shared/Button'
 import { cn } from '../utils/cn'
+import { useDemoData } from '../data/DemoDataProvider'
 
 export default function CohortsLanding({
   theme,
@@ -14,6 +13,7 @@ export default function CohortsLanding({
   onOpen: (state: string, cancerSite: string) => void
 }) {
   const isDark = theme === 'dark'
+  const { getStateOverview, states: cachedStates } = useDemoData()
   const [states, setStates] = useState<string[]>([])
   const [stateValue, setStateValue] = useState('')
   const [siteValue, setSiteValue] = useState('')
@@ -23,12 +23,9 @@ export default function CohortsLanding({
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    setLoadingStates(true)
-    fetchStates()
-      .then(r => setStates(r.states))
-      .catch(e => setError(String(e)))
-      .finally(() => setLoadingStates(false))
-  }, [])
+    setStates(cachedStates)
+    setLoadingStates(cachedStates.length === 0)
+  }, [cachedStates])
 
   useEffect(() => {
     if (!stateValue) {
@@ -37,7 +34,7 @@ export default function CohortsLanding({
       return
     }
     setLoadingSites(true)
-    fetchStateOverview(stateValue)
+    getStateOverview(stateValue)
       .then(r => {
         const list = r.cancer_sites.map(s => s.cancer_site)
         setSites(list)
@@ -45,7 +42,7 @@ export default function CohortsLanding({
       })
       .catch(e => setError(String(e)))
       .finally(() => setLoadingSites(false))
-  }, [stateValue])
+  }, [getStateOverview, stateValue])
 
   const canOpen = !!stateValue && !!siteValue && !loadingStates && !loadingSites
 

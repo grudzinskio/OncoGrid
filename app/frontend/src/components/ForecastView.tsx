@@ -4,12 +4,13 @@ import {
   ReferenceLine, Area, ComposedChart, Legend,
 } from 'recharts'
 import {
-  fetchForecastFilters, fetchForecastSeries, fetchForecastCompare,
+  fetchForecastCompare,
   type ForecastFilters, type ForecastSeries,
 } from '../api/forecasts'
 import Card from './shared/Card'
 import SectionHeader from './shared/SectionHeader'
 import { cn } from '../utils/cn'
+import { useDemoData } from '../data/DemoDataProvider'
 
 interface ForecastViewProps {
   theme: 'dark' | 'light'
@@ -46,6 +47,8 @@ function pctChange(series: ForecastSeries): number | null {
 
 export default function ForecastView({ theme }: ForecastViewProps) {
   const isDark = theme === 'dark'
+  const demoData = useDemoData()
+  const { defaultForecastSeries, getForecastFilters, getForecastSeries } = demoData
   const [filters, setFilters] = useState<ForecastFilters | null>(null)
   const [selectedState, setSelectedState] = useState('')
   const [selectedSite, setSelectedSite] = useState('')
@@ -61,24 +64,33 @@ export default function ForecastView({ theme }: ForecastViewProps) {
   const [compareLoading, setCompareLoading] = useState(false)
 
   useEffect(() => {
-    fetchForecastFilters().then(f => {
+    getForecastFilters().then(f => {
       setFilters(f)
       setSelectedState(f.states[0] ?? '')
       setSelectedSite(f.cancer_sites[0] ?? '')
       setSelectedGender(f.genders[0] ?? '')
     }).catch(console.error)
-  }, [])
+  }, [getForecastFilters])
+
+  useEffect(() => {
+    if (!defaultForecastSeries || series) return
+    const s = defaultForecastSeries
+    setSeries(s)
+    setSelectedState(prev => prev || s.state)
+    setSelectedSite(prev => prev || s.cancer_site)
+    setSelectedGender(prev => prev || s.gender)
+  }, [defaultForecastSeries, series])
 
   // Single-state fetch
   useEffect(() => {
     if (!selectedState || !selectedSite || !selectedGender || compareMode) return
     setLoading(true)
     setError(null)
-    fetchForecastSeries(selectedState, selectedSite, selectedGender)
+    getForecastSeries(selectedState, selectedSite, selectedGender)
       .then(setSeries)
       .catch(e => { setError(String(e)); setSeries(null) })
       .finally(() => setLoading(false))
-  }, [selectedState, selectedSite, selectedGender, compareMode])
+  }, [compareMode, getForecastSeries, selectedGender, selectedSite, selectedState])
 
   // Compare fetch
   useEffect(() => {
@@ -119,8 +131,10 @@ export default function ForecastView({ theme }: ForecastViewProps) {
 
   const trend = series ? trendDirection(series) : null
   const change = series ? pctChange(series) : null
-  const currentRate = series?.data_points.filter(p => !p.is_forecast).at(-1)?.age_adjusted_rate ?? null
-  const forecastEnd = series?.data_points.filter(p => p.is_forecast).at(-1)?.age_adjusted_rate ?? null
+  const historicalPoints = series?.data_points.filter(p => !p.is_forecast) ?? []
+  const forecastPoints = series?.data_points.filter(p => p.is_forecast) ?? []
+  const currentRate = historicalPoints[historicalPoints.length - 1]?.age_adjusted_rate ?? null
+  const forecastEnd = forecastPoints[forecastPoints.length - 1]?.age_adjusted_rate ?? null
 
   const tooltipStyle = {
     backgroundColor: isDark ? '#1e293b' : '#ffffff',

@@ -1,4 +1,5 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { MessageCircle, X } from 'lucide-react'
 import Layout from './components/Layout'
 import USMap from './components/USMap'
 import StatePanel from './components/StatePanel'
@@ -8,10 +9,15 @@ import ResourcePlanner from './components/ResourcePlanner'
 import ForecastView from './components/ForecastView'
 import AgentChat from './components/AgentChat'
 import { type NavView } from './components/LeftNav'
-import { fetchStateOverview, type OverviewResponse } from './api/overview'
-import { postAllocate, type AllocatedSite, type FacilityLocation } from './api/simulations'
+import { type OverviewResponse } from './api/overview'
+import { type AllocatedSite, type AllocationResponse, type FacilityLocation } from './api/simulations'
+import { useDemoData } from './data/DemoDataProvider'
+import { cn } from './utils/cn'
+
+type MapMetric = 'highPriority' | 'machines' | 'worstPriority'
 
 export default function App() {
+  const demoData = useDemoData()
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     const saved = localStorage.getItem('frontend-theme')
     return saved === 'light' ? 'light' : 'dark'
@@ -24,22 +30,22 @@ export default function App() {
   const [overviewLoading, setOverviewLoading] = useState(false)
   const [allocatedSites, setAllocatedSites] = useState<AllocatedSite[]>([])
   const [facilityLocations, setFacilityLocations] = useState<FacilityLocation[]>([])
+  const [allocationResult, setAllocationResult] = useState<AllocationResponse | null>(null)
+  const [agentOpen, setAgentOpen] = useState(false)
+  const [mapMetric, setMapMetric] = useState<MapMetric>('highPriority')
 
-  const handleSimulationResult = useCallback((sites: AllocatedSite[], facilities: FacilityLocation[]) => {
+  const handleSimulationResult = useCallback((sites: AllocatedSite[], facilities: FacilityLocation[], result?: AllocationResponse) => {
     setAllocatedSites(sites)
     setFacilityLocations(facilities)
+    if (result) setAllocationResult(result)
   }, [])
 
-  // Pre-run the allocation on mount with balanced default weights so the
-  // map shows facility dots and recommended machine placements immediately.
   useEffect(() => {
-    postAllocate({ w_vol: 0.33, w_disp: 0.33, w_dist: 0.34, n_sites: 48, total_machines: 300 })
-      .then(result => {
-        setAllocatedSites(result.sites)
-        setFacilityLocations(result.facilities)
-      })
-      .catch(console.error)
-  }, [])
+    if (!demoData.defaultAllocation) return
+    setAllocationResult(demoData.defaultAllocation)
+    setAllocatedSites(demoData.defaultAllocation.sites)
+    setFacilityLocations(demoData.defaultAllocation.facilities)
+  }, [demoData.defaultAllocation])
 
   useEffect(() => {
     localStorage.setItem('frontend-theme', theme)
@@ -54,29 +60,41 @@ export default function App() {
     setRightPanelOpen(true)
     setActiveView('map')
     setSelectedCancerSite(null)
+
+    const cached = demoData.peekStateOverview(state)
+    if (cached) {
+      setStateOverview(cached)
+      setOverviewLoading(false)
+      demoData.warmCohortsForState(state, cached.cancer_sites.map(site => site.cancer_site))
+      return
+    }
+
     setOverviewLoading(true)
     try {
-      const data = await fetchStateOverview(state)
+      const data = await demoData.getStateOverview(state)
       setStateOverview(data)
+      demoData.warmCohortsForState(state, data.cancer_sites.map(site => site.cancer_site))
     } catch (e) {
       console.error(e)
     } finally {
       setOverviewLoading(false)
     }
-  }, [])
+  }, [demoData])
 
   const handleCancerSiteClick = useCallback((site: string) => {
     setSelectedCancerSite(site)
     setActiveView('cohorts')
     setRightPanelOpen(false)
-  }, [])
+    if (selectedState) void demoData.getCohorts(selectedState, site).catch(console.error)
+  }, [demoData, selectedState])
 
   const handleOpenCohorts = useCallback((state: string, site: string) => {
     setSelectedState(state)
     setSelectedCancerSite(site)
     setActiveView('cohorts')
     setRightPanelOpen(false)
-  }, [])
+    void demoData.getCohorts(state, site).catch(console.error)
+  }, [demoData])
 
   const handleClosePanel = useCallback(() => {
     setRightPanelOpen(false)
@@ -102,11 +120,32 @@ export default function App() {
     }
   }, [selectedState])
 
+  const agentContext = useMemo(() => {
+    const allocationStates = new Set(allocatedSites.map(site => site.state))
+    return {
+      selected_state: selectedState,
+      selected_cancer_site: selectedCancerSite,
+      map_metric: mapMetric,
+      state_summary: stateOverview ? {
+        total_projected_patients: stateOverview.total_projected_patients,
+        total_machines_needed: stateOverview.total_machines_needed,
+        high_priority_count: stateOverview.high_priority_count,
+        top_cancer_sites: stateOverview.cancer_sites.slice(0, 5).map(site => site.cancer_site),
+      } : null,
+      allocation_summary: {
+        sites: allocatedSites.length,
+        states: allocationStates.size,
+        facilities: facilityLocations.length,
+        total_machines: allocationResult?.total_machines ?? allocatedSites.reduce((sum, site) => sum + site.machines_allocated, 0),
+      },
+    }
+  }, [allocatedSites, allocationResult, facilityLocations.length, mapMetric, selectedCancerSite, selectedState, stateOverview])
+
   const rightPanelContent = (() => {
     if (overviewLoading) {
       return (
         <div className="flex items-center justify-center h-32 text-slate-500 text-sm">
-          Loading {selectedState}…
+          Loading {selectedState}...
         </div>
       )
     }
@@ -123,6 +162,7 @@ export default function App() {
   })()
 
   const showRightPanel = activeView === 'map' && rightPanelOpen && selectedState !== null
+  const isDark = theme === 'dark'
 
   return (
     <Layout
@@ -135,7 +175,6 @@ export default function App() {
       rightPanelContent={rightPanelContent}
       selectedState={selectedState}
     >
-      {/* Map — always mounted, hidden when another view is active */}
       <div className={`absolute inset-0 ${activeView === 'map' || activeView === 'cohorts' ? 'block' : 'hidden'}`}>
         <div className={`absolute inset-0 ${activeView === 'cohorts' ? 'invisible' : 'visible'}`}>
           <USMap
@@ -144,11 +183,45 @@ export default function App() {
             theme={theme}
             allocatedSites={allocatedSites}
             facilityLocations={facilityLocations}
+            allStatesOverview={demoData.allStatesOverview}
+            metric={mapMetric}
+            onMetricChange={setMapMetric}
           />
+          {activeView === 'map' && (
+            <>
+              <button
+                type="button"
+                onClick={() => setAgentOpen(open => !open)}
+                className={cn(
+                  'absolute right-4 top-4 z-30 flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold shadow-lg transition-colors',
+                  isDark
+                    ? 'border-sky-800/70 bg-slate-950/90 text-sky-100 hover:bg-sky-950'
+                    : 'border-sky-200 bg-white/95 text-sky-800 hover:bg-sky-50',
+                )}
+              >
+                {agentOpen ? <X className="h-4 w-4" /> : <MessageCircle className="h-4 w-4" />}
+                Agent
+              </button>
+              {agentOpen && (
+                <div
+                  className={cn(
+                    'absolute right-4 top-16 bottom-4 z-30 w-[min(24rem,calc(100%-2rem))] overflow-hidden rounded-lg border shadow-2xl',
+                    isDark ? 'border-sky-900/60 bg-[#07101d]/98' : 'border-slate-200 bg-white/98',
+                  )}
+                >
+                  <AgentChat theme={theme} context={agentContext} compact />
+                </div>
+              )}
+              {!demoData.preloadStatus.mapReady && (
+                <div className={cn('absolute left-4 top-4 z-20 rounded-lg border px-3 py-2 text-xs shadow-lg', isDark ? 'border-slate-700 bg-slate-950/85 text-slate-400' : 'border-slate-200 bg-white/90 text-slate-500')}>
+                  Warming demo data...
+                </div>
+              )}
+            </>
+          )}
         </div>
       </div>
 
-      {/* Cohort Drill-Down */}
       {activeView === 'cohorts' && selectedState && selectedCancerSite && (
         <div className={`absolute inset-0 overflow-auto panel-scroll ${theme === 'dark' ? 'bg-surface-1' : 'bg-slate-100'}`}>
           <CohortDrillDown
@@ -166,26 +239,18 @@ export default function App() {
         />
       )}
 
-      {/* Resource Planner */}
       {activeView === 'planner' && (
         <div className={`absolute inset-0 overflow-auto panel-scroll ${theme === 'dark' ? 'bg-surface-1' : 'bg-slate-100'}`}>
           <ResourcePlanner theme={theme} onSimulationResult={handleSimulationResult} />
         </div>
       )}
 
-      {/* Forecast */}
       {activeView === 'forecast' && (
         <div className={`absolute inset-0 overflow-auto panel-scroll ${theme === 'dark' ? 'bg-surface-1' : 'bg-slate-100'}`}>
           <ForecastView theme={theme} />
         </div>
       )}
-
-      {/* AI Agent — Model Serving + UC + Vector Search */}
-      {activeView === 'agent' && (
-        <div className={`absolute inset-0 overflow-auto panel-scroll ${theme === 'dark' ? 'bg-surface-1' : 'bg-slate-100'}`}>
-          <AgentChat theme={theme} />
-        </div>
-      )}
     </Layout>
   )
 }
+

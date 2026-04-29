@@ -1,11 +1,19 @@
-import { useCallback, useState, useRef, useEffect } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Card from './shared/Card'
 import Button from './shared/Button'
-import { postAgentChat, type ChatMessage } from '../api/agent'
+import { postAgentChat, type AgentUiContext, type ChatMessage } from '../api/agent'
 import { cn } from '../utils/cn'
 import { ACCENT } from '../theme'
 
-export default function AgentChat({ theme }: { theme: 'dark' | 'light' }) {
+export default function AgentChat({
+  theme,
+  context,
+  compact = false,
+}: {
+  theme: 'dark' | 'light'
+  context?: AgentUiContext
+  compact?: boolean
+}) {
   const isDark = theme === 'dark'
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState('')
@@ -27,16 +35,15 @@ export default function AgentChat({ theme }: { theme: 'dark' | 'light' }) {
     setMessages(thread)
     setLoading(true)
     try {
-      const res = await postAgentChat({ messages: thread })
+      const res = await postAgentChat({ messages: thread, context })
       setMessages(prev => [...prev, { role: 'assistant', content: res.content }])
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Request failed')
-      // Restore draft so the user can retry
       setInput(text)
     } finally {
       setLoading(false)
     }
-  }, [input, loading, messages])
+  }, [context, input, loading, messages])
 
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -45,27 +52,50 @@ export default function AgentChat({ theme }: { theme: 'dark' | 'light' }) {
     }
   }
 
+  const chips = [
+    context?.selected_state ? `State: ${context.selected_state}` : null,
+    context?.selected_cancer_site ? `Site: ${context.selected_cancer_site}` : null,
+    context?.map_metric ? `Map: ${context.map_metric}` : null,
+    context?.allocation_summary?.sites ? `${context.allocation_summary.sites} allocations` : null,
+  ].filter((chip): chip is string => Boolean(chip))
+
   return (
     <div
       className={cn(
-        'max-w-3xl mx-auto p-4 md:p-8 min-h-full flex flex-col gap-4',
+        compact ? 'h-full p-3 flex flex-col gap-3' : 'max-w-3xl mx-auto p-4 md:p-8 min-h-full flex flex-col gap-4',
         isDark ? 'text-slate-100' : 'text-slate-900',
       )}
     >
       <header>
-        <h1 className="text-lg font-semibold tracking-tight" style={{ color: isDark ? '#e2e8f0' : undefined }}>
+        <h1 className={cn('font-semibold tracking-tight', compact ? 'text-base' : 'text-lg')} style={{ color: isDark ? '#e2e8f0' : undefined }}>
           OncoGrid AI
         </h1>
-        <p
-          className={cn(
-            'text-sm mt-1 leading-relaxed',
-            isDark ? 'text-slate-400' : 'text-slate-600',
-          )}
-        >
-          Ask in natural language about resource planning, cohort risk, and CDC-style screening policy context. Answers
-          combine the Intelligence View (Unity Catalog) with CDC policy retrieval (Databricks Vector Search). This is
-          for operational planning only—not clinical or diagnostic advice.
-        </p>
+        {!compact && (
+          <p
+            className={cn(
+              'text-sm mt-1 leading-relaxed',
+              isDark ? 'text-slate-400' : 'text-slate-600',
+            )}
+          >
+            Ask in natural language about resource planning, cohort risk, and CDC-style screening policy context.
+            Answers combine the Intelligence View with policy retrieval. This is for operational planning only.
+          </p>
+        )}
+        {chips.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {chips.map(chip => (
+              <span
+                key={chip}
+                className={cn(
+                  'rounded-full border px-2 py-0.5 text-[10px] font-medium',
+                  isDark ? 'border-sky-800/60 bg-sky-950/50 text-sky-200' : 'border-sky-200 bg-sky-50 text-sky-800',
+                )}
+              >
+                {chip}
+              </span>
+            ))}
+          </div>
+        )}
       </header>
 
       {error && (
@@ -82,7 +112,7 @@ export default function AgentChat({ theme }: { theme: 'dark' | 'light' }) {
 
       <Card
         theme={theme}
-        className={cn('flex-1 flex flex-col min-h-[320px] overflow-hidden', isDark ? 'border-slate-700/50' : '')}
+        className={cn('flex-1 flex flex-col overflow-hidden', compact ? 'min-h-0' : 'min-h-[320px]', isDark ? 'border-slate-700/50' : '')}
       >
         <div
           className={cn(
@@ -92,8 +122,9 @@ export default function AgentChat({ theme }: { theme: 'dark' | 'light' }) {
         >
           {messages.length === 0 && !loading && (
             <p className={cn('text-sm', isDark ? 'text-slate-500' : 'text-slate-500')}>
-              Example: “We need more screening capacity in Florida; lung cancer volume is high—which demographic gaps
-              should we prioritize, and what does CDC guidance emphasize for outreach?”
+              {context?.selected_state
+                ? `Ask about ${context.selected_state}'s resource plan, cohort risk, or outreach guidance.`
+                : 'Click a state or ask about resource planning, cohort risk, and screening outreach.'}
             </p>
           )}
           {messages.map((m, i) => (
@@ -117,7 +148,7 @@ export default function AgentChat({ theme }: { theme: 'dark' | 'light' }) {
           ))}
           {loading && (
             <p className={cn('text-sm animate-pulse', isDark ? 'text-slate-500' : 'text-slate-500')}>
-              Working (tools + model may take a minute)…
+              Working (tools + model may take a minute)...
             </p>
           )}
           <div ref={bottomRef} />
@@ -132,11 +163,11 @@ export default function AgentChat({ theme }: { theme: 'dark' | 'light' }) {
                   ? 'bg-slate-900/80 border-slate-600 text-slate-100 placeholder:text-slate-500'
                   : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400',
               )}
-              placeholder="Ask a planning question…"
+              placeholder="Ask a planning question..."
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={onKey}
-              rows={2}
+              rows={compact ? 1 : 2}
               disabled={loading}
               aria-label="Message"
             />
@@ -156,3 +187,4 @@ export default function AgentChat({ theme }: { theme: 'dark' | 'light' }) {
     </div>
   )
 }
+

@@ -1,6 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from 'react'
-import { fetchStateOverview, type OverviewRow } from '../api/overview'
-import { fetchStates } from '../api/states'
+import { type OverviewRow } from '../api/overview'
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip as ReTooltip,
   ResponsiveContainer, Cell, ReferenceLine,
@@ -8,14 +7,13 @@ import {
 import PriorityBadge from './shared/PriorityBadge'
 import Card from './shared/Card'
 import SectionHeader from './shared/SectionHeader'
-import { PRIORITY_COLORS, type Priority } from '../theme'
 import { cn } from '../utils/cn'
 import {
-  postAllocate,
   type AllocatedSite,
   type FacilityLocation,
   type AllocationResponse,
 } from '../api/simulations'
+import { useDemoData } from '../data/DemoDataProvider'
 
 interface PlannerRow extends OverviewRow {
   machines_available: number
@@ -48,11 +46,17 @@ function exportCsv(rows: PlannerRow[], state: string) {
 
 interface ResourcePlannerProps {
   theme: 'dark' | 'light'
-  onSimulationResult?: (sites: AllocatedSite[], facilities: FacilityLocation[]) => void
+  onSimulationResult?: (sites: AllocatedSite[], facilities: FacilityLocation[], result?: AllocationResponse) => void
 }
 
 export default function ResourcePlanner({ theme, onSimulationResult }: ResourcePlannerProps) {
   const isDark = theme === 'dark'
+  const {
+    defaultAllocation,
+    getStateOverview,
+    rerunAllocation,
+    states: cachedStates,
+  } = useDemoData()
   const [states, setStates] = useState<string[]>([])
   const [selectedState, setSelectedState] = useState('')
   const [rows, setRows] = useState<PlannerRow[]>([])
@@ -74,20 +78,16 @@ export default function ResourcePlanner({ theme, onSimulationResult }: ResourceP
   // Pre-populate the results table to match the map dots already rendered
   // by the App.tsx mount effect (same default parameters).
   useEffect(() => {
-    postAllocate({ w_vol: 0.33, w_disp: 0.33, w_dist: 0.34, n_sites: 48, total_machines: 300 })
-      .then(result => {
-        setSimResults(result)
-        onSimulationResult?.(result.sites, result.facilities)
-      })
-      .catch(console.error)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+    if (!defaultAllocation) return
+    setSimResults(defaultAllocation)
+    onSimulationResult?.(defaultAllocation.sites, defaultAllocation.facilities, defaultAllocation)
+  }, [defaultAllocation, onSimulationResult])
 
   const runSimulation = useCallback(async () => {
     setSimLoading(true)
     setSimError(null)
     try {
-      const result = await postAllocate({
+      const result = await rerunAllocation({
         w_vol: simWVol,
         w_disp: simWDisp,
         w_dist: simWDist,
@@ -95,30 +95,28 @@ export default function ResourcePlanner({ theme, onSimulationResult }: ResourceP
         total_machines: simMachines,
       })
       setSimResults(result)
-      onSimulationResult?.(result.sites, result.facilities)
+      onSimulationResult?.(result.sites, result.facilities, result)
     } catch (e) {
       setSimError(String(e))
     } finally {
       setSimLoading(false)
     }
-  }, [simWVol, simWDisp, simWDist, simNSites, simMachines, onSimulationResult])
+  }, [rerunAllocation, simWVol, simWDisp, simWDist, simNSites, simMachines, onSimulationResult])
 
   useEffect(() => {
-    fetchStates().then(d => {
-      setStates(d.states)
-      if (d.states.length > 0) setSelectedState(d.states[0])
-    }).catch(console.error)
-  }, [])
+    setStates(cachedStates)
+    if (!selectedState && cachedStates.length > 0) setSelectedState(cachedStates[0])
+  }, [cachedStates, selectedState])
 
   useEffect(() => {
     if (!selectedState) return
     setLoading(true)
     setError(null)
-    fetchStateOverview(selectedState)
+    getStateOverview(selectedState)
       .then(data => setRows(data.cancer_sites.map(r => ({ ...r, machines_available: 0 }))))
       .catch(e => setError(String(e)))
       .finally(() => setLoading(false))
-  }, [selectedState])
+  }, [getStateOverview, selectedState])
 
   const updateAvailable = (idx: number, val: number) => {
     setRows(prev => prev.map((r, i) => i === idx ? { ...r, machines_available: val } : r))
