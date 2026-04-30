@@ -94,6 +94,13 @@ interface DotTooltipState {
   nearest_facility_dist_km: number | null
 }
 
+interface FacilityTooltipState {
+  x: number
+  y: number
+  facilityName: string
+  state: string
+}
+
 interface USMapProps {
   selectedState: string | null
   onStateClick: (state: string) => void
@@ -128,6 +135,7 @@ export default function USMap({
   const [machinesRange, setMachinesRange] = useState<[number, number]>([0, 1])
   const [tooltip, setTooltip] = useState<TooltipState | null>(null)
   const [dotTooltip, setDotTooltip] = useState<DotTooltipState | null>(null)
+  const [facilityTooltip, setFacilityTooltip] = useState<FacilityTooltipState | null>(null)
   const [showChoropleth, setShowChoropleth] = useState(true)
   const [showHeatmap, setShowHeatmap] = useState(true)
   const [viewState, setViewState] = useState(INITIAL_VIEW)
@@ -140,6 +148,9 @@ export default function USMap({
   const dotTooltipFrame = useRef<number | null>(null)
   const pendingDotTooltip = useRef<DotTooltipState | null>(null)
   const dotTooltipStateRef = useRef<DotTooltipState | null>(null)
+  const facilityTooltipFrame = useRef<number | null>(null)
+  const pendingFacilityTooltip = useRef<FacilityTooltipState | null>(null)
+  const facilityTooltipStateRef = useRef<FacilityTooltipState | null>(null)
   const stateSummariesRef = useRef(stateSummaries)
   const hpRangeRef = useRef(hpRange)
   const machinesRangeRef = useRef(machinesRange)
@@ -156,6 +167,7 @@ export default function USMap({
   useEffect(() => { viewStateRef.current = viewState }, [viewState])
   useEffect(() => { tooltipStateRef.current = tooltip }, [tooltip])
   useEffect(() => { dotTooltipStateRef.current = dotTooltip }, [dotTooltip])
+  useEffect(() => { facilityTooltipStateRef.current = facilityTooltip }, [facilityTooltip])
 
   useEffect(() => {
     fetch(US_TOPOJSON_URL).then(r => r.json() as Promise<Topology>).then(topology => {
@@ -265,6 +277,27 @@ export default function USMap({
     })
   }, [])
 
+  const scheduleFacilityTooltip = useCallback((next: FacilityTooltipState | null) => {
+    const current = facilityTooltipStateRef.current
+    if (!next && !current) return
+    if (next && current) {
+      const sameContent =
+        next.facilityName === current.facilityName &&
+        next.state === current.state
+      const smallMove =
+        Math.abs(next.x - current.x) < TOOLTIP_MOVE_THRESHOLD_PX &&
+        Math.abs(next.y - current.y) < TOOLTIP_MOVE_THRESHOLD_PX
+      if (sameContent && smallMove) return
+    }
+    pendingFacilityTooltip.current = next
+    if (facilityTooltipFrame.current !== null) return
+    facilityTooltipFrame.current = window.requestAnimationFrame(() => {
+      facilityTooltipFrame.current = null
+      facilityTooltipStateRef.current = pendingFacilityTooltip.current
+      setFacilityTooltip(pendingFacilityTooltip.current)
+    })
+  }, [])
+
   const scheduleViewState = useCallback((next: typeof INITIAL_VIEW) => {
     pendingViewState.current = next
     if (viewStateFrame.current !== null) return
@@ -278,12 +311,14 @@ export default function USMap({
     return () => {
       if (tooltipFrame.current !== null) window.cancelAnimationFrame(tooltipFrame.current)
       if (dotTooltipFrame.current !== null) window.cancelAnimationFrame(dotTooltipFrame.current)
+      if (facilityTooltipFrame.current !== null) window.cancelAnimationFrame(facilityTooltipFrame.current)
       if (viewStateFrame.current !== null) window.cancelAnimationFrame(viewStateFrame.current)
     }
   }, [])
 
   const handleHover = useCallback((info: PickingInfo) => {
     scheduleDotTooltip(null)
+    scheduleFacilityTooltip(null)
     if (info.object && info.coordinate) {
       const stateName: string = (info.object as Feature).properties?.stateName ?? ''
       if (!stateName) { scheduleTooltip(null); return }
@@ -300,7 +335,7 @@ export default function USMap({
     } else {
       scheduleTooltip(null)
     }
-  }, [scheduleDotTooltip, scheduleTooltip])
+  }, [scheduleDotTooltip, scheduleFacilityTooltip, scheduleTooltip])
 
   const handleClick = useCallback((info: PickingInfo) => {
     if (info.object) {
@@ -387,7 +422,22 @@ export default function USMap({
           getRadius: 25000,
           radiusMinPixels: 5,
           radiusMaxPixels: 14,
-          pickable: false,
+          pickable: true,
+          onHover: (info: PickingInfo) => {
+            scheduleTooltip(null)
+            scheduleDotTooltip(null)
+            if (info.object) {
+              const d = info.object as FacilityLocation
+              scheduleFacilityTooltip({
+                x: info.x,
+                y: info.y,
+                facilityName: d.facility_name,
+                state: d.state,
+              })
+            } else {
+              scheduleFacilityTooltip(null)
+            }
+          },
           updateTriggers: { data: [facilityLocations] },
         }),
 
@@ -436,6 +486,7 @@ export default function USMap({
             updateTriggers: { data: [allocatedSites] },
             onHover: (info: PickingInfo) => {
               scheduleTooltip(null)
+              scheduleFacilityTooltip(null)
               if (info.object && info.coordinate) {
                 const d = info.object as AllocatedSite
                 scheduleDotTooltip({
@@ -477,6 +528,7 @@ export default function USMap({
       normalize,
       onStateClick,
       scheduleDotTooltip,
+      scheduleFacilityTooltip,
       scheduleTooltip,
       scheduleViewState,
       selectedState,
@@ -497,6 +549,7 @@ export default function USMap({
           if (isDragging || isZooming) {
             scheduleTooltip(null)
             scheduleDotTooltip(null)
+            scheduleFacilityTooltip(null)
           }
         }}
         controller={{ dragPan: true, scrollZoom: true, dragRotate: false, doubleClickZoom: false, touchZoom: true, keyboard: false }}
@@ -632,6 +685,26 @@ export default function USMap({
             <div className={`mt-1 pt-1 border-t text-[10px] ${isDark ? 'border-slate-700 text-slate-500' : 'border-slate-100 text-slate-400'}`}>
               Click dot to open state panel
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Blue dot tooltip — oncology facility hover */}
+      {facilityTooltip && (
+        <div
+          className={`absolute z-20 pointer-events-none rounded-lg shadow-2xl border text-xs p-3 min-w-52 backdrop-blur-sm ${
+            isDark
+              ? 'border-blue-500/40 bg-slate-950 text-white'
+              : 'border-blue-200 bg-white text-slate-900 shadow-slate-300/50'
+          }`}
+          style={{ left: facilityTooltip.x + 16, top: facilityTooltip.y - 14 }}
+        >
+          <div className={`font-bold text-sm ${isDark ? 'text-blue-200' : 'text-blue-800'}`}>
+            {facilityTooltip.facilityName}
+          </div>
+          <div className={cn('mt-1 flex items-center gap-2 text-[11px]', isDark ? 'text-slate-400' : 'text-slate-500')}>
+            <span className="h-2.5 w-2.5 rounded-full bg-blue-500 ring-1 ring-white/70" />
+            <span>Oncology provider · {facilityTooltip.state}</span>
           </div>
         </div>
       )}
