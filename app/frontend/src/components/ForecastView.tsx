@@ -1,10 +1,9 @@
 import { useEffect, useState, useMemo } from 'react'
 import {
   Line, XAxis, YAxis, Tooltip, ResponsiveContainer,
-  ReferenceLine, Area, ComposedChart, Legend,
+  ReferenceLine, Area, ComposedChart,
 } from 'recharts'
 import {
-  fetchForecastCompare,
   type ForecastFilters, type ForecastSeries,
 } from '../api/forecasts'
 import Card from './shared/Card'
@@ -19,6 +18,10 @@ interface ForecastViewProps {
 }
 
 const COMPARE_COLORS = ['#3b82f6', '#f97316', '#a855f7', '#22c55e', '#ec4899']
+const DEMO_COMPARE_STATES = ['Tennessee', 'Illinois']
+const DEMO_SITE_HINT = 'lung'
+const DEMO_GENDER = 'Male and Female'
+const MAX_COMPARE_STATES = 5
 
 const TREND_PALETTE = {
   Increasing: { label: '↑ Increasing', color: '#ef4444' },
@@ -68,12 +71,21 @@ export default function ForecastView({ theme, preferredState, preferredCancerSit
   useEffect(() => {
     getForecastFilters().then(f => {
       setFilters(f)
-      const nextState = preferredState && f.states.includes(preferredState) ? preferredState : f.states[0] ?? ''
-      const nextSite = preferredCancerSite && f.cancer_sites.includes(preferredCancerSite) ? preferredCancerSite : f.cancer_sites[0] ?? ''
-      const nextGender = f.genders.includes('Male and Female') ? 'Male and Female' : f.genders[0] ?? ''
+      const nextState = preferredState && f.states.includes(preferredState)
+        ? preferredState
+        : f.states.includes('Tennessee') ? 'Tennessee' : f.states[0] ?? ''
+      const nextSite = preferredCancerSite && f.cancer_sites.includes(preferredCancerSite)
+        ? preferredCancerSite
+        : f.cancer_sites.find(site => site.toLowerCase().includes(DEMO_SITE_HINT)) ?? f.cancer_sites[0] ?? ''
+      const nextGender = f.genders.includes(DEMO_GENDER) ? DEMO_GENDER : f.genders[0] ?? ''
       setSelectedState(nextState)
       setSelectedSite(nextSite)
       setSelectedGender(nextGender)
+      setCompareStates(prev => {
+        if (prev.length > 0) return prev
+        const demoStates = DEMO_COMPARE_STATES.filter(state => f.states.includes(state))
+        return demoStates.length >= 2 ? demoStates : f.states.slice(0, 2)
+      })
     }).catch(console.error)
   }, [getForecastFilters, preferredCancerSite, preferredState])
 
@@ -111,11 +123,11 @@ export default function ForecastView({ theme, preferredState, preferredCancerSit
   useEffect(() => {
     if (!compareMode || compareStates.length < 2 || !selectedSite || !selectedGender) return
     setCompareLoading(true)
-    fetchForecastCompare(compareStates, selectedSite, selectedGender)
+    Promise.all(compareStates.map(state => getForecastSeries(state, selectedSite, selectedGender)))
       .then(setCompareSeries)
       .catch(console.error)
       .finally(() => setCompareLoading(false))
-  }, [compareMode, compareStates, selectedSite, selectedGender])
+  }, [compareMode, compareStates, getForecastSeries, selectedSite, selectedGender])
 
   const lastHistoricalYear = series?.data_points
     .filter(p => !p.is_forecast)
@@ -138,11 +150,24 @@ export default function ForecastView({ theme, preferredState, preferredCancerSit
       const row: Record<string, number | undefined> = { year }
       compareSeries.forEach(s => {
         const pt = s.data_points.find(p => p.year === year)
-        if (pt) row[s.state] = pt.age_adjusted_rate
+        const lastHist = s.data_points
+          .filter(p => !p.is_forecast)
+          .reduce((max, p) => Math.max(max, p.year), 0)
+        if (pt && !pt.is_forecast) row[`${s.state} historical`] = pt.age_adjusted_rate
+        if (pt && (pt.is_forecast || pt.year === lastHist)) row[`${s.state} forecast`] = pt.age_adjusted_rate
       })
       return row
     })
   }, [compareSeries])
+  const compareLastHistoricalYear = useMemo(() => {
+    if (!compareSeries.length) return 0
+    return compareSeries[0].data_points
+      .filter(p => !p.is_forecast)
+      .reduce((max, p) => Math.max(max, p.year), 0)
+  }, [compareSeries])
+  const compareAvailableStates = useMemo(() => (
+    (filters?.states ?? []).filter(state => !compareStates.includes(state))
+  ), [compareStates, filters?.states])
 
   const trend = series ? trendDirection(series) : null
   const change = series ? pctChange(series) : null
@@ -164,6 +189,18 @@ export default function ForecastView({ theme, preferredState, preferredCancerSit
       Math.ceil((max + spread * 0.18) * 10) / 10,
     ] as [number, number]
   }, [series])
+  const compareYDomain = useMemo(() => {
+    if (!compareSeries.length) return ['auto', 'auto'] as [number | 'auto', number | 'auto']
+    const values = compareSeries.flatMap(s => s.data_points.map(p => p.age_adjusted_rate)).filter(Number.isFinite)
+    if (!values.length) return ['auto', 'auto'] as [number | 'auto', number | 'auto']
+    const min = Math.min(...values)
+    const max = Math.max(...values)
+    const spread = Math.max(max - min, 1)
+    return [
+      Math.max(0, Math.floor((min - spread * 0.18) * 10) / 10),
+      Math.ceil((max + spread * 0.18) * 10) / 10,
+    ] as [number, number]
+  }, [compareSeries])
 
   const tooltipStyle = {
     backgroundColor: isDark ? '#1e293b' : '#ffffff',
@@ -201,7 +238,14 @@ export default function ForecastView({ theme, preferredState, preferredCancerSit
 
         {/* Compare mode toggle */}
         <button
-          onClick={() => { setCompareMode(m => !m); setCompareSeries([]) }}
+          onClick={() => {
+            setCompareMode(m => !m)
+            setCompareSeries([])
+            if (filters && compareStates.length < 2) {
+              const demoStates = DEMO_COMPARE_STATES.filter(state => filters.states.includes(state))
+              setCompareStates(demoStates.length >= 2 ? demoStates : filters.states.slice(0, 2))
+            }
+          }}
           className={cn(
             'ml-auto text-xs px-3 py-1.5 rounded border transition-colors',
             compareMode
@@ -276,33 +320,77 @@ export default function ForecastView({ theme, preferredState, preferredCancerSit
         {/* Compare mode: state multi-picker */}
         {compareMode && (
           <Card theme={theme} className="p-3 shrink-0">
-            <SectionHeader theme={theme} title="Select up to 5 states to compare" subtitle="All states will use the same cancer site and gender filter above." />
-            <div className="mt-3 flex flex-wrap gap-2">
-              {(filters?.states ?? []).map(s => {
-                const active = compareStates.includes(s)
-                return (
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <SectionHeader theme={theme} title="Compare Forecasts" subtitle="Solid lines are historical. Dashed lines are forecast." />
+              <button
+                type="button"
+                onClick={() => {
+                  const demoStates = DEMO_COMPARE_STATES.filter(state => filters?.states.includes(state))
+                  if (demoStates.length >= 2) setCompareStates(demoStates)
+                }}
+                className={cn(
+                  'rounded border px-2.5 py-1.5 text-xs font-semibold transition-colors',
+                  isDark ? 'border-blue-700/70 bg-blue-950/50 text-blue-200 hover:bg-blue-900/60' : 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100',
+                )}
+              >
+                Tennessee vs Illinois
+              </button>
+            </div>
+
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {compareStates.map((state, index) => (
+                <div
+                  key={`${state}-${index}`}
+                  className={cn(
+                    'flex items-center gap-2 rounded-lg border px-2.5 py-2',
+                    isDark ? 'border-slate-700 bg-slate-900/70' : 'border-slate-200 bg-slate-50',
+                  )}
+                >
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: COMPARE_COLORS[index % COMPARE_COLORS.length] }} />
+                  <select
+                    title={`Compare state ${index + 1}`}
+                    className={cn(selectCls, 'min-w-0 flex-1 border-0 bg-transparent px-0 py-0 text-xs focus:border-0')}
+                    value={state}
+                    onChange={e => {
+                      const next = e.target.value
+                      setCompareStates(prev => prev.map((value, i) => i === index ? next : value))
+                    }}
+                  >
+                    {[state, ...compareAvailableStates].map(option => (
+                      <option key={option} value={option}>{option}</option>
+                    ))}
+                  </select>
                   <button
-                    key={s}
                     type="button"
-                    onClick={() => setCompareStates(prev =>
-                      active ? prev.filter(x => x !== s)
-                             : prev.length < 5 ? [...prev, s] : prev
-                    )}
+                    title="Remove state"
+                    onClick={() => setCompareStates(prev => prev.filter((_, i) => i !== index))}
                     className={cn(
-                      'text-xs px-2.5 py-1 rounded border transition-colors',
-                      active
-                        ? 'bg-blue-600 border-blue-500 text-white'
-                        : (isDark ? 'border-slate-600 text-slate-300 hover:border-slate-400' : 'border-slate-300 text-slate-600 hover:border-slate-400'),
+                      'flex h-6 w-6 shrink-0 items-center justify-center rounded border text-sm leading-none transition-colors',
+                      isDark ? 'border-slate-700 text-slate-400 hover:bg-slate-800 hover:text-white' : 'border-slate-200 text-slate-500 hover:bg-white hover:text-slate-900',
                     )}
                   >
-                    {s}
+                    ×
                   </button>
-                )
-              })}
+                </div>
+              ))}
+
+              {compareStates.length < MAX_COMPARE_STATES && compareAvailableStates.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setCompareStates(prev => [...prev, compareAvailableStates[0]])}
+                  className={cn(
+                    'flex items-center justify-center rounded-lg border border-dashed px-2.5 py-2 text-xs font-semibold transition-colors',
+                    isDark ? 'border-slate-700 text-slate-400 hover:border-slate-500 hover:bg-slate-900/70 hover:text-white' : 'border-slate-300 text-slate-500 hover:border-slate-400 hover:bg-white hover:text-slate-800',
+                  )}
+                >
+                  + Add State
+                </button>
+              )}
             </div>
-            {compareStates.length > 0 && (
-              <div className={cn('mt-2 text-xs', isDark ? 'text-slate-400' : 'text-slate-500')}>
-                Selected: {compareStates.join(', ')}
+
+            {compareStates.length < 2 && (
+              <div className={cn('mt-2 text-xs', isDark ? 'text-slate-500' : 'text-slate-500')}>
+                Add one more state to draw the comparison.
               </div>
             )}
           </Card>
@@ -366,6 +454,7 @@ export default function ForecastView({ theme, preferredState, preferredCancerSit
                 <ComposedChart data={compareChartData} margin={{ top: 8, right: 24, left: 0, bottom: 8 }}>
                   <XAxis dataKey="year" tick={{ fontSize: 11, fill: isDark ? '#94a3b8' : '#475569' }} axisLine={false} tickLine={false} />
                   <YAxis
+                    domain={compareYDomain}
                     tick={{ fontSize: 11, fill: isDark ? '#94a3b8' : '#475569' }}
                     axisLine={false} tickLine={false}
                     label={{ value: 'Rate / 100K', angle: -90, position: 'insideLeft', fill: isDark ? '#64748b' : '#94a3b8', fontSize: 10 }}
@@ -374,22 +463,23 @@ export default function ForecastView({ theme, preferredState, preferredCancerSit
                     contentStyle={tooltipStyle}
                     itemStyle={{ color: isDark ? '#e2e8f0' : '#0f172a' }}
                     labelStyle={{ color: isDark ? '#fff' : '#0f172a', fontWeight: 600 }}
-                    formatter={(v: number, name: string) => [v.toFixed(2), name]}
+                    formatter={(v: number, name: string) => [v.toFixed(2), name.replace(' historical', ' Historical').replace(' forecast', ' Forecast')]}
                   />
-                  <Legend
-                    wrapperStyle={{ fontSize: 11, color: isDark ? '#94a3b8' : '#475569' }}
-                  />
-                  {compareSeries.map((s, i) => (
-                    <Line
-                      key={s.state}
-                      type="monotone"
-                      dataKey={s.state}
-                      stroke={COMPARE_COLORS[i % COMPARE_COLORS.length]}
-                      strokeWidth={2}
-                      dot={false}
-                      connectNulls
+                  {compareLastHistoricalYear > 0 && (
+                    <ReferenceLine
+                      x={compareLastHistoricalYear}
+                      stroke={isDark ? '#475569' : '#94a3b8'}
+                      strokeDasharray="4 2"
+                      label={{ value: 'Forecast starts', fill: isDark ? '#64748b' : '#475569', fontSize: 9, position: 'insideTopRight' }}
                     />
-                  ))}
+                  )}
+                  {compareSeries.flatMap((s, i) => {
+                    const color = COMPARE_COLORS[i % COMPARE_COLORS.length]
+                    return [
+                      <Line key={`${s.state}-historical`} type="monotone" dataKey={`${s.state} historical`} stroke={color} strokeWidth={2.4} dot={false} connectNulls />,
+                      <Line key={`${s.state}-forecast`} type="monotone" dataKey={`${s.state} forecast`} stroke={color} strokeWidth={2.4} strokeDasharray="6 3" dot={false} connectNulls />,
+                    ]
+                  })}
                 </ComposedChart>
               </ResponsiveContainer>
             )}
@@ -431,7 +521,19 @@ export default function ForecastView({ theme, preferredState, preferredCancerSit
           )}
 
           {compareMode && compareSeries.length > 0 && !compareLoading && (
-            <div className={cn('mt-3 pt-3 border-t shrink-0 grid grid-cols-2 sm:grid-cols-3 gap-2', isDark ? 'border-slate-800' : 'border-slate-200')}>
+            <div className={cn('mt-3 pt-3 border-t shrink-0 space-y-3', isDark ? 'border-slate-800' : 'border-slate-200')}>
+              <div className="flex flex-wrap items-center gap-4 text-xs">
+                <span className={cn('flex items-center gap-1', isDark ? 'text-slate-400' : 'text-slate-600')}>
+                  <span className="inline-block w-6 h-0.5 rounded bg-slate-400" /> Historical
+                </span>
+                <span className={cn('flex items-center gap-1', isDark ? 'text-slate-400' : 'text-slate-600')}>
+                  <span className="inline-block w-6 border-t-2 border-dashed border-slate-400" /> Forecast
+                </span>
+                <span className={cn('font-mono text-[11px]', isDark ? 'text-slate-500' : 'text-slate-500')}>
+                  {selectedSite} · {selectedGender}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {compareSeries.map((s, i) => {
                 const t = trendDirection(s)
                 const c = pctChange(s)
@@ -450,6 +552,7 @@ export default function ForecastView({ theme, preferredState, preferredCancerSit
                   </div>
                 )
               })}
+              </div>
             </div>
           )}
         </Card>

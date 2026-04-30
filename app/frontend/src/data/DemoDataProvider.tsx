@@ -25,6 +25,9 @@ import { postAllocate, type AllocationResponse } from '../api/simulations'
 import { fetchStates } from '../api/states'
 
 const DEFAULT_ALLOCATION = { w_vol: 0.33, w_disp: 0.33, w_dist: 0.34, n_sites: 48, total_machines: 300 }
+const DEMO_FORECAST_STATES = ['Tennessee', 'Illinois']
+const DEMO_FORECAST_SITE_HINT = 'lung'
+const DEMO_FORECAST_GENDER = 'Male and Female'
 
 interface PreloadStatus {
   started: boolean
@@ -208,11 +211,15 @@ export function DemoDataProvider({ children }: { children: ReactNode }) {
 
     void getForecastFilters()
       .then(filters => {
-        const state = filters.states[0]
-        const site = filters.cancer_sites[0]
-        const gender = filters.genders[0]
+        const state = filters.states.includes(DEMO_FORECAST_STATES[0]) ? DEMO_FORECAST_STATES[0] : filters.states[0]
+        const site = filters.cancer_sites.find(s => s.toLowerCase().includes(DEMO_FORECAST_SITE_HINT)) ?? filters.cancer_sites[0]
+        const gender = filters.genders.includes(DEMO_FORECAST_GENDER) ? DEMO_FORECAST_GENDER : filters.genders[0]
         if (!state || !site || !gender) return null
-        return getForecastSeries(state, site, gender).then(series => {
+        const demoStates = DEMO_FORECAST_STATES.filter(s => filters.states.includes(s))
+        return Promise.all([
+          getForecastSeries(state, site, gender),
+          ...demoStates.filter(s => s !== state).map(s => getForecastSeries(s, site, gender)),
+        ]).then(([series]) => {
           setDefaultForecastSeries(series)
           setPreloadStatus(prev => ({ ...prev, forecastReady: true }))
           return series
@@ -265,4 +272,3 @@ export function useDemoData() {
   if (!ctx) throw new Error('useDemoData must be used inside DemoDataProvider')
   return ctx
 }
-
