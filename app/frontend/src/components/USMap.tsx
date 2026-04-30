@@ -353,6 +353,12 @@ export default function USMap({
     }
   }, [onStateClick, scheduleViewState])
 
+  const clearAllTooltips = useCallback(() => {
+    scheduleTooltip(null)
+    scheduleDotTooltip(null)
+    scheduleFacilityTooltip(null)
+  }, [scheduleDotTooltip, scheduleFacilityTooltip, scheduleTooltip])
+
   const layers = useMemo(() => geoData
     ? [
         new GeoJsonLayer({
@@ -711,9 +717,13 @@ export default function USMap({
 
       {/* Color scale legend */}
       {geoData && (
-        <div className={`absolute bottom-6 left-4 z-10 p-3 min-w-52 rounded-lg shadow-lg border ${
+        <div
+          onPointerEnter={clearAllTooltips}
+          onPointerDown={clearAllTooltips}
+          className={`absolute bottom-6 left-4 z-10 p-3 min-w-52 rounded-lg shadow-lg border ${
           isDark ? 'bg-slate-900/95 border-slate-700/70' : 'bg-white/97 border-slate-200 shadow-slate-300/40'
-        }`}>
+        }`}
+        >
           <div className="flex items-start justify-between gap-2">
             <div className={`text-[10px] font-bold uppercase tracking-widest ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
               {legend.title}

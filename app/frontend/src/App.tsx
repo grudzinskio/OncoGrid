@@ -18,6 +18,7 @@ type MapMetric = 'highPriority' | 'machines' | 'worstPriority'
 const SLIDE_AGENT_PROMPT = 'We have one mobile screening unit to deploy in Tennessee next quarter. For lung cancer, which cohort should we prioritize first, why, and what policy-backed actions should we attach to the rollout?'
 const AGENT_MIN_WIDTH = 384
 const AGENT_MAX_WIDTH = 880
+const STATE_PANEL_WIDTH_PX = 448
 
 function clampAgentWidth(width: number) {
   const viewportMax = Math.max(AGENT_MIN_WIDTH, window.innerWidth - 112)
@@ -207,7 +208,23 @@ export default function App() {
   })()
 
   const showRightPanel = activeView === 'map' && rightPanelOpen && selectedState !== null
+  const agentRightOffset = showRightPanel ? STATE_PANEL_WIDTH_PX + 24 : 16
   const isDark = theme === 'dark'
+
+  useEffect(() => {
+    if (activeView !== 'map') return
+
+    const resizeMap = () => window.dispatchEvent(new Event('resize'))
+    const firstFrame = window.requestAnimationFrame(resizeMap)
+    const secondFrame = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(resizeMap)
+    })
+
+    return () => {
+      window.cancelAnimationFrame(firstFrame)
+      window.cancelAnimationFrame(secondFrame)
+    }
+  }, [activeView, showRightPanel])
 
   return (
     <Layout
@@ -241,43 +258,44 @@ export default function App() {
                 type="button"
                 onClick={() => setAgentOpen(open => !open)}
                 className={cn(
-                  'absolute right-4 top-4 z-30 flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold shadow-lg transition-colors',
+                  'absolute top-4 z-30 flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold shadow-lg transition-colors',
                   isDark
                     ? 'border-sky-800/70 bg-slate-950/90 text-sky-100 hover:bg-sky-950'
                     : 'border-sky-200 bg-white/95 text-sky-800 hover:bg-sky-50',
                 )}
+                style={{ right: agentRightOffset }}
               >
                 {agentOpen ? <X className="h-4 w-4" /> : <MessageCircle className="h-4 w-4" />}
                 Agent
               </button>
-              {agentOpen && (
+              <div
+                aria-hidden={!agentOpen}
+                className={cn(
+                  'absolute top-16 bottom-4 z-30 overflow-hidden rounded-lg border shadow-2xl transition-all duration-200',
+                  agentOpen ? 'visible translate-x-0 opacity-100 pointer-events-auto' : 'invisible opacity-0 pointer-events-none',
+                  isDark ? 'border-sky-900/70 bg-[#07101d]' : 'border-slate-200 bg-white',
+                )}
+                style={{ width: agentWidth, right: agentRightOffset }}
+              >
                 <div
+                  role="separator"
+                  aria-orientation="vertical"
+                  title="Drag left or right to resize agent panel"
+                  onPointerDown={handleAgentResizeStart}
                   className={cn(
-                    'absolute right-4 top-16 bottom-4 z-30 overflow-hidden rounded-lg border shadow-2xl',
-                    isDark ? 'border-sky-900/70 bg-[#07101d]' : 'border-slate-200 bg-white',
+                    'absolute left-0 top-0 bottom-0 z-40 w-2 cursor-ew-resize transition-colors',
+                    isDark ? 'hover:bg-sky-500/25' : 'hover:bg-sky-300/35',
                   )}
-                  style={{ width: agentWidth }}
                 >
                   <div
-                    role="separator"
-                    aria-orientation="vertical"
-                    title="Drag left or right to resize agent panel"
-                    onPointerDown={handleAgentResizeStart}
                     className={cn(
-                      'absolute left-0 top-0 bottom-0 z-40 w-2 cursor-ew-resize transition-colors',
-                      isDark ? 'hover:bg-sky-500/25' : 'hover:bg-sky-300/35',
+                      'absolute left-1 top-1/2 h-16 w-0.5 -translate-y-1/2 rounded-full',
+                      isDark ? 'bg-sky-500/40' : 'bg-sky-400/50',
                     )}
-                  >
-                    <div
-                      className={cn(
-                        'absolute left-1 top-1/2 h-16 w-0.5 -translate-y-1/2 rounded-full',
-                        isDark ? 'bg-sky-500/40' : 'bg-sky-400/50',
-                      )}
-                    />
-                  </div>
-                  <AgentChat theme={theme} context={agentContext} compact testMode={agentTestMode} draftPrompt={agentDraftPrompt} />
+                  />
                 </div>
-              )}
+                <AgentChat theme={theme} context={agentContext} compact testMode={agentTestMode} draftPrompt={agentDraftPrompt} />
+              </div>
               {!demoData.preloadStatus.mapReady && (
                 <div className={cn('absolute left-4 top-4 z-20 rounded-lg border px-3 py-2 text-xs shadow-lg', isDark ? 'border-slate-700 bg-slate-950/85 text-slate-400' : 'border-slate-200 bg-white/90 text-slate-500')}>
                   Warming demo data...
