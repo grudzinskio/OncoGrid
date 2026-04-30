@@ -225,12 +225,16 @@ export default function AgentChat({
 
       <Card
         theme={theme}
-        className={cn('flex-1 flex flex-col overflow-hidden', compact ? 'min-h-0' : 'min-h-[320px]', isDark ? 'border-slate-700/50' : '')}
+        className={cn(
+          'flex-1 flex flex-col overflow-hidden',
+          compact ? 'min-h-0' : 'min-h-[320px]',
+          isDark ? 'border-slate-700/80 bg-slate-950' : 'bg-white',
+        )}
       >
         <div
           className={cn(
             'agent-scroll flex-1 overflow-y-auto px-3 py-3 space-y-4',
-            isDark ? 'bg-slate-900/30' : 'bg-slate-50/50',
+            isDark ? 'bg-slate-950' : 'bg-slate-50',
           )}
         >
           {messages.length === 0 && !loading && (
@@ -248,8 +252,8 @@ export default function AgentChat({
               className={cn(
                 'text-sm leading-relaxed rounded-xl px-3 py-2.5',
                 m.role === 'user'
-                  ? (isDark ? 'bg-slate-800/80 ml-8' : 'bg-sky-50 border border-sky-100 ml-8')
-                  : (isDark ? 'bg-slate-900/50 mr-8' : 'bg-white border border-slate-200 mr-8'),
+                  ? (isDark ? 'bg-slate-800 ml-8 ring-1 ring-slate-700/70' : 'bg-sky-50 border border-sky-100 ml-8')
+                  : (isDark ? 'bg-slate-900 mr-8 ring-1 ring-slate-700/80' : 'bg-white border border-slate-200 mr-8'),
               )}
             >
               <span
@@ -279,7 +283,7 @@ export default function AgentChat({
               className={cn(
                 'flex-1 min-h-[44px] max-h-32 rounded-lg border text-sm px-3 py-2 resize-y',
                 isDark
-                  ? 'bg-slate-900/80 border-slate-600 text-slate-100 placeholder:text-slate-500'
+                  ? 'bg-slate-950 border-slate-600 text-slate-100 placeholder:text-slate-500'
                   : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400',
               )}
               placeholder="Ask a planning question..."

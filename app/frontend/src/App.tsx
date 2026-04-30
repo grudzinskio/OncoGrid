@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { MessageCircle, X } from 'lucide-react'
 import Layout from './components/Layout'
 import USMap from './components/USMap'
@@ -16,6 +16,13 @@ import { cn } from './utils/cn'
 
 type MapMetric = 'highPriority' | 'machines' | 'worstPriority'
 const SLIDE_AGENT_PROMPT = 'We have one mobile screening unit to deploy in Tennessee next quarter. For lung cancer, which cohort should we prioritize first, why, and what policy-backed actions should we attach to the rollout?'
+const AGENT_MIN_WIDTH = 384
+const AGENT_MAX_WIDTH = 880
+
+function clampAgentWidth(width: number) {
+  const viewportMax = Math.max(AGENT_MIN_WIDTH, window.innerWidth - 112)
+  return Math.min(Math.max(width, AGENT_MIN_WIDTH), Math.min(AGENT_MAX_WIDTH, viewportMax))
+}
 
 export default function App() {
   const demoData = useDemoData()
@@ -35,6 +42,7 @@ export default function App() {
   const [agentOpen, setAgentOpen] = useState(false)
   const [agentTestMode, setAgentTestMode] = useState(false)
   const [agentDraftPrompt, setAgentDraftPrompt] = useState<string | null>(null)
+  const [agentWidth, setAgentWidth] = useState(544)
   const [mapMetric, setMapMetric] = useState<MapMetric>('highPriority')
 
   const handleSimulationResult = useCallback((sites: AllocatedSite[], facilities: FacilityLocation[], result?: AllocationResponse) => {
@@ -53,6 +61,12 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('frontend-theme', theme)
   }, [theme])
+
+  useEffect(() => {
+    const onResize = () => setAgentWidth(width => clampAgentWidth(width))
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
 
   const handleToggleTheme = useCallback(() => {
     setTheme(prev => (prev === 'dark' ? 'light' : 'dark'))
@@ -128,6 +142,27 @@ export default function App() {
     setTimeout(() => setAgentDraftPrompt(SLIDE_AGENT_PROMPT), 0)
     setAgentOpen(true)
     setActiveView('map')
+  }, [])
+
+  const handleAgentResizeStart = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    e.stopPropagation()
+
+    const resize = (event: PointerEvent) => {
+      setAgentWidth(clampAgentWidth(window.innerWidth - event.clientX - 16))
+    }
+    const stopResize = () => {
+      window.removeEventListener('pointermove', resize)
+      window.removeEventListener('pointerup', stopResize)
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+    }
+
+    document.body.style.cursor = 'ew-resize'
+    document.body.style.userSelect = 'none'
+    window.addEventListener('pointermove', resize)
+    window.addEventListener('pointerup', stopResize)
+    resize(e.nativeEvent)
   }, [])
 
   const agentContext = useMemo(() => {
@@ -218,10 +253,28 @@ export default function App() {
               {agentOpen && (
                 <div
                   className={cn(
-                    'absolute right-4 top-16 bottom-4 z-30 w-[min(34rem,calc(100vw-7rem))] overflow-hidden rounded-lg border shadow-2xl',
-                    isDark ? 'border-sky-900/60 bg-[#07101d]/98' : 'border-slate-200 bg-white/98',
+                    'absolute right-4 top-16 bottom-4 z-30 overflow-hidden rounded-lg border shadow-2xl',
+                    isDark ? 'border-sky-900/70 bg-[#07101d]' : 'border-slate-200 bg-white',
                   )}
+                  style={{ width: agentWidth }}
                 >
+                  <div
+                    role="separator"
+                    aria-orientation="vertical"
+                    title="Drag left or right to resize agent panel"
+                    onPointerDown={handleAgentResizeStart}
+                    className={cn(
+                      'absolute left-0 top-0 bottom-0 z-40 w-2 cursor-ew-resize transition-colors',
+                      isDark ? 'hover:bg-sky-500/25' : 'hover:bg-sky-300/35',
+                    )}
+                  >
+                    <div
+                      className={cn(
+                        'absolute left-1 top-1/2 h-16 w-0.5 -translate-y-1/2 rounded-full',
+                        isDark ? 'bg-sky-500/40' : 'bg-sky-400/50',
+                      )}
+                    />
+                  </div>
                   <AgentChat theme={theme} context={agentContext} compact testMode={agentTestMode} draftPrompt={agentDraftPrompt} />
                 </div>
               )}
