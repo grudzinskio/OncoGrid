@@ -15,6 +15,7 @@ import { useDemoData } from './data/DemoDataProvider'
 import { cn } from './utils/cn'
 
 type MapMetric = 'highPriority' | 'machines' | 'worstPriority'
+const SLIDE_AGENT_PROMPT = 'We have one mobile screening unit to deploy in Tennessee next quarter. For lung cancer, which cohort should we prioritize first, why, and what policy-backed actions should we attach to the rollout?'
 
 export default function App() {
   const demoData = useDemoData()
@@ -32,6 +33,8 @@ export default function App() {
   const [facilityLocations, setFacilityLocations] = useState<FacilityLocation[]>([])
   const [allocationResult, setAllocationResult] = useState<AllocationResponse | null>(null)
   const [agentOpen, setAgentOpen] = useState(false)
+  const [agentTestMode, setAgentTestMode] = useState(false)
+  const [agentDraftPrompt, setAgentDraftPrompt] = useState<string | null>(null)
   const [mapMetric, setMapMetric] = useState<MapMetric>('highPriority')
 
   const handleSimulationResult = useCallback((sites: AllocatedSite[], facilities: FacilityLocation[], result?: AllocationResponse) => {
@@ -120,6 +123,13 @@ export default function App() {
     }
   }, [selectedState])
 
+  const handleLoadAgentPrompt = useCallback(() => {
+    setAgentDraftPrompt(`${SLIDE_AGENT_PROMPT} `)
+    setTimeout(() => setAgentDraftPrompt(SLIDE_AGENT_PROMPT), 0)
+    setAgentOpen(true)
+    setActiveView('map')
+  }, [])
+
   const agentContext = useMemo(() => {
     const allocationStates = new Set(allocatedSites.map(site => site.state))
     return {
@@ -174,6 +184,9 @@ export default function App() {
       onClosePanel={handleClosePanel}
       rightPanelContent={rightPanelContent}
       selectedState={selectedState}
+      agentTestMode={agentTestMode}
+      onToggleAgentTestMode={() => setAgentTestMode(v => !v)}
+      onLoadAgentPrompt={handleLoadAgentPrompt}
     >
       <div className={`absolute inset-0 ${activeView === 'map' || activeView === 'cohorts' ? 'block' : 'hidden'}`}>
         <div className={`absolute inset-0 ${activeView === 'cohorts' ? 'invisible' : 'visible'}`}>
@@ -205,11 +218,11 @@ export default function App() {
               {agentOpen && (
                 <div
                   className={cn(
-                    'absolute right-4 top-16 bottom-4 z-30 w-[min(24rem,calc(100%-2rem))] overflow-hidden rounded-lg border shadow-2xl',
+                    'absolute right-4 top-16 bottom-4 z-30 w-[min(34rem,calc(100vw-7rem))] overflow-hidden rounded-lg border shadow-2xl',
                     isDark ? 'border-sky-900/60 bg-[#07101d]/98' : 'border-slate-200 bg-white/98',
                   )}
                 >
-                  <AgentChat theme={theme} context={agentContext} compact />
+                  <AgentChat theme={theme} context={agentContext} compact testMode={agentTestMode} draftPrompt={agentDraftPrompt} />
                 </div>
               )}
               {!demoData.preloadStatus.mapReady && (
@@ -253,4 +266,3 @@ export default function App() {
     </Layout>
   )
 }
-

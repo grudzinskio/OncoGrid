@@ -107,6 +107,7 @@ interface USMapProps {
 
 /** Score [0,1] → amber (#f59e0b) to red (#dc2626) RGBA */
 const INITIAL_VIEW = { longitude: -98.5, latitude: 39.5, zoom: 3.5, pitch: 0, bearing: 0 }
+const TOOLTIP_MOVE_THRESHOLD_PX = 12
 
 export type MapMetric = 'highPriority' | 'machines' | 'worstPriority'
 
@@ -135,13 +136,26 @@ export default function USMap({
   const pendingViewState = useRef<typeof INITIAL_VIEW | null>(null)
   const tooltipFrame = useRef<number | null>(null)
   const pendingTooltip = useRef<TooltipState | null>(null)
+  const tooltipStateRef = useRef<TooltipState | null>(null)
   const dotTooltipFrame = useRef<number | null>(null)
   const pendingDotTooltip = useRef<DotTooltipState | null>(null)
+  const dotTooltipStateRef = useRef<DotTooltipState | null>(null)
+  const stateSummariesRef = useRef(stateSummaries)
+  const hpRangeRef = useRef(hpRange)
+  const machinesRangeRef = useRef(machinesRange)
+  const viewStateRef = useRef(viewState)
 
   // Signal GL readiness after the first render so HeatmapLayer is only mounted
   // once the DeckGL device exists. useEffect fires after paint, which is late
   // enough for luma.gl v9 to have finished device setup.
   useEffect(() => { setWebglReady(true) }, [])
+
+  useEffect(() => { stateSummariesRef.current = stateSummaries }, [stateSummaries])
+  useEffect(() => { hpRangeRef.current = hpRange }, [hpRange])
+  useEffect(() => { machinesRangeRef.current = machinesRange }, [machinesRange])
+  useEffect(() => { viewStateRef.current = viewState }, [viewState])
+  useEffect(() => { tooltipStateRef.current = tooltip }, [tooltip])
+  useEffect(() => { dotTooltipStateRef.current = dotTooltip }, [dotTooltip])
 
   useEffect(() => {
     fetch(US_TOPOJSON_URL).then(r => r.json() as Promise<Topology>).then(topology => {
@@ -201,19 +215,52 @@ export default function USMap({
   }, [metric, hpRange, machinesRange])
 
   const scheduleTooltip = useCallback((next: TooltipState | null) => {
+    const current = tooltipStateRef.current
+    if (!next && !current) return
+    if (next && current) {
+      const sameContent =
+        next.stateName === current.stateName &&
+        next.machines === current.machines &&
+        next.highPriority === current.highPriority &&
+        next.worstPriority === current.worstPriority &&
+        next.noData === current.noData
+      const smallMove =
+        Math.abs(next.x - current.x) < TOOLTIP_MOVE_THRESHOLD_PX &&
+        Math.abs(next.y - current.y) < TOOLTIP_MOVE_THRESHOLD_PX
+      if (sameContent && smallMove) return
+    }
     pendingTooltip.current = next
     if (tooltipFrame.current !== null) return
     tooltipFrame.current = window.requestAnimationFrame(() => {
       tooltipFrame.current = null
+      tooltipStateRef.current = pendingTooltip.current
       setTooltip(pendingTooltip.current)
     })
   }, [])
 
   const scheduleDotTooltip = useCallback((next: DotTooltipState | null) => {
+    const current = dotTooltipStateRef.current
+    if (!next && !current) return
+    if (next && current) {
+      const sameContent =
+        next.state === current.state &&
+        next.city === current.city &&
+        next.machines_allocated === current.machines_allocated &&
+        next.score === current.score &&
+        next.z_vol === current.z_vol &&
+        next.z_disp === current.z_disp &&
+        next.z_dist === current.z_dist &&
+        next.nearest_facility_dist_km === current.nearest_facility_dist_km
+      const smallMove =
+        Math.abs(next.x - current.x) < TOOLTIP_MOVE_THRESHOLD_PX &&
+        Math.abs(next.y - current.y) < TOOLTIP_MOVE_THRESHOLD_PX
+      if (sameContent && smallMove) return
+    }
     pendingDotTooltip.current = next
     if (dotTooltipFrame.current !== null) return
     dotTooltipFrame.current = window.requestAnimationFrame(() => {
       dotTooltipFrame.current = null
+      dotTooltipStateRef.current = pendingDotTooltip.current
       setDotTooltip(pendingDotTooltip.current)
     })
   }, [])
@@ -240,7 +287,7 @@ export default function USMap({
     if (info.object && info.coordinate) {
       const stateName: string = (info.object as Feature).properties?.stateName ?? ''
       if (!stateName) { scheduleTooltip(null); return }
-      const summary = stateSummaries.get(stateName)
+      const summary = stateSummariesRef.current.get(stateName)
       scheduleTooltip({
         x: info.x,
         y: info.y,
@@ -253,7 +300,7 @@ export default function USMap({
     } else {
       scheduleTooltip(null)
     }
-  }, [scheduleDotTooltip, scheduleTooltip, stateSummaries])
+  }, [scheduleDotTooltip, scheduleTooltip])
 
   const handleClick = useCallback((info: PickingInfo) => {
     if (info.object) {
@@ -263,13 +310,13 @@ export default function USMap({
         onStateClick(stateName)
         try {
           const [lon, lat] = getFeatureCentroid(feature)
-          scheduleViewState({ ...viewState, longitude: lon, latitude: lat, zoom: 5, pitch: 40 })
+          scheduleViewState({ ...viewStateRef.current, longitude: lon, latitude: lat, zoom: 5, pitch: 40 })
         } catch {
-          scheduleViewState({ ...viewState, zoom: 5, pitch: 40 })
+          scheduleViewState({ ...viewStateRef.current, zoom: 5, pitch: 40 })
         }
       }
     }
-  }, [onStateClick, scheduleViewState, viewState])
+  }, [onStateClick, scheduleViewState])
 
   const layers = useMemo(() => geoData
     ? [
@@ -288,7 +335,7 @@ export default function USMap({
               return isDark ? [30, 41, 59, a] : [203, 213, 225, a]
             }
 
-            const summary = stateSummaries.get(stateName)
+            const summary = stateSummariesRef.current.get(stateName)
             const opacity = 0.75
 
             // State not in the model at all → distinct "no data" slate color
@@ -300,7 +347,7 @@ export default function USMap({
             }
 
             if (metric === 'machines') {
-              return machinesColor(normalize(summary.total_machines_needed, machinesRange), opacity)
+              return machinesColor(normalize(summary.total_machines_needed, machinesRangeRef.current), opacity)
             }
             if (metric === 'worstPriority') {
               const hex = PRIORITY_COLORS[summary.worst_priority as Priority] ?? '#334155'
@@ -309,7 +356,7 @@ export default function USMap({
               const b = parseInt(hex.slice(5, 7), 16)
               return [r, g, b, Math.round(opacity * 255)]
             }
-            return hpColor(normalize(summary.high_priority_count, hpRange), opacity)
+            return hpColor(normalize(summary.high_priority_count, hpRangeRef.current), opacity)
           },
           getLineColor: (f: Feature) => {
             const stateName: string = (f as Feature).properties?.stateName ?? ''
@@ -340,7 +387,7 @@ export default function USMap({
           getRadius: 25000,
           radiusMinPixels: 5,
           radiusMaxPixels: 14,
-          pickable: true,
+          pickable: false,
           updateTriggers: { data: [facilityLocations] },
         }),
 
@@ -355,9 +402,9 @@ export default function USMap({
             data: allocatedSites,
             getPosition: (d: AllocatedSite) => [d.longitude, d.latitude],
             getWeight: (d: AllocatedSite) => Math.max(0.1, d.score ?? 0),
-            radiusPixels: 80,
-            intensity: 3,
-            threshold: 0.025,
+            radiusPixels: 56,
+            intensity: 1.8,
+            threshold: 0.04,
             colorRange: [
               [0,   0,   0,   0  ],
               [255, 237, 74,  100],
@@ -411,7 +458,7 @@ export default function USMap({
               if (info.object) {
                 const d = info.object as AllocatedSite
                 onStateClick(d.state)
-                scheduleViewState({ ...viewState, longitude: d.longitude, latitude: d.latitude, zoom: 5, pitch: 40 })
+                scheduleViewState({ ...viewStateRef.current, longitude: d.longitude, latitude: d.latitude, zoom: 5, pitch: 40 })
               }
             },
           }),
@@ -436,7 +483,6 @@ export default function USMap({
       showChoropleth,
       showHeatmap,
       stateSummaries,
-      viewState,
       webglReady,
     ])
 
@@ -447,7 +493,14 @@ export default function USMap({
       <DeckGL
         viewState={viewState}
         onViewStateChange={({ viewState: vs }) => scheduleViewState(vs as typeof INITIAL_VIEW)}
-        controller
+        onInteractionStateChange={({ isDragging, isZooming }) => {
+          if (isDragging || isZooming) {
+            scheduleTooltip(null)
+            scheduleDotTooltip(null)
+          }
+        }}
+        controller={{ dragPan: true, scrollZoom: true, dragRotate: false, doubleClickZoom: false, touchZoom: true, keyboard: false }}
+        useDevicePixels={1}
         layers={layers}
         style={{ position: 'absolute', inset: '0' }}
         onError={(error: Error) => console.warn('[DeckGL]', error.message)}

@@ -1,3 +1,4 @@
+import { Clipboard, FlaskConical } from 'lucide-react'
 import { ACCENT } from '../theme'
 
 export type NavView = 'map' | 'cohorts' | 'planner' | 'forecast'
@@ -6,6 +7,9 @@ interface LeftNavProps {
   activeView: NavView
   onNavigate: (view: NavView) => void
   theme: 'dark' | 'light'
+  agentTestMode?: boolean
+  onToggleAgentTestMode?: () => void
+  onLoadAgentPrompt?: () => void
 }
 
 const iconClass = 'h-[22px] w-[22px] shrink-0'
@@ -49,7 +53,14 @@ const NAV_ITEMS: { view: NavView; label: string; icon: JSX.Element }[] = [
   },
 ]
 
-export default function LeftNav({ activeView, onNavigate, theme }: LeftNavProps) {
+export default function LeftNav({
+  activeView,
+  onNavigate,
+  theme,
+  agentTestMode = false,
+  onToggleAgentTestMode,
+  onLoadAgentPrompt,
+}: LeftNavProps) {
   const isDark = theme === 'dark'
   return (
     <nav
@@ -57,7 +68,8 @@ export default function LeftNav({ activeView, onNavigate, theme }: LeftNavProps)
         isDark ? 'border-sky-900/40 bg-[#07101d]' : 'border-slate-200 bg-slate-50'
       }`}
     >
-      {NAV_ITEMS.map(({ view, label, icon }) => {
+      <div className="flex flex-1 flex-col items-center gap-0.5 w-full">
+        {NAV_ITEMS.map(({ view, label, icon }) => {
         const isActive = activeView === view
         return (
           <button
@@ -93,7 +105,39 @@ export default function LeftNav({ activeView, onNavigate, theme }: LeftNavProps)
             </span>
           </button>
         )
-      })}
+        })}
+      </div>
+
+      <div
+        className={`mt-auto flex w-full flex-col items-center gap-1 border-t px-1.5 pt-2 ${
+          isDark ? 'border-slate-800/80' : 'border-slate-200'
+        }`}
+      >
+        <button
+          type="button"
+          title={agentTestMode ? 'Agent test mode on' : 'Agent test mode off'}
+          onClick={onToggleAgentTestMode}
+          className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
+            agentTestMode
+              ? (isDark ? 'border-amber-500/50 bg-amber-500/15 text-amber-200' : 'border-amber-300 bg-amber-50 text-amber-800')
+              : (isDark ? 'border-transparent text-slate-600 hover:bg-slate-800/50 hover:text-slate-300' : 'border-transparent text-slate-400 hover:bg-slate-200/60 hover:text-slate-700')
+          }`}
+        >
+          <FlaskConical className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          title="Load agent slide prompt"
+          onClick={onLoadAgentPrompt}
+          className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
+            isDark
+              ? 'border-transparent text-slate-600 hover:bg-slate-800/50 hover:text-slate-300'
+              : 'border-transparent text-slate-400 hover:bg-slate-200/60 hover:text-slate-700'
+          }`}
+        >
+          <Clipboard className="h-4 w-4" />
+        </button>
+      </div>
     </nav>
   )
 }

@@ -12,6 +12,9 @@ interface LayoutProps {
   onClosePanel: () => void
   rightPanelContent: ReactNode
   selectedState?: string | null
+  agentTestMode?: boolean
+  onToggleAgentTestMode?: () => void
+  onLoadAgentPrompt?: () => void
   children: ReactNode
 }
 
@@ -24,6 +27,9 @@ export default function Layout({
   onClosePanel,
   rightPanelContent,
   selectedState,
+  agentTestMode,
+  onToggleAgentTestMode,
+  onLoadAgentPrompt,
   children,
 }: LayoutProps) {
   const isDark = theme === 'dark'
@@ -31,7 +37,14 @@ export default function Layout({
     <div className={`flex flex-col h-screen overflow-hidden font-sans antialiased ${isDark ? 'bg-[#050c17] text-white' : 'bg-slate-100 text-slate-900'}`}>
       <TopBar theme={theme} onToggleTheme={onToggleTheme} />
       <div className="flex flex-1 overflow-hidden">
-        <LeftNav activeView={activeView} onNavigate={onNavigate} theme={theme} />
+        <LeftNav
+          activeView={activeView}
+          onNavigate={onNavigate}
+          theme={theme}
+          agentTestMode={agentTestMode}
+          onToggleAgentTestMode={onToggleAgentTestMode}
+          onLoadAgentPrompt={onLoadAgentPrompt}
+        />
         <main className="flex-1 overflow-hidden relative">
           {children}
         </main>

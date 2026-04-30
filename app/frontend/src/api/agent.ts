@@ -28,7 +28,7 @@ export interface AgentUiContext {
   } | null
 }
 
-export async function postAgentChat(payload: ({ messages: ChatMessage[] } | { message: string }) & { context?: AgentUiContext }): Promise<AgentChatResponse> {
+export async function postAgentChat(payload: ({ messages: ChatMessage[] } | { message: string }) & { context?: AgentUiContext; test_mode?: boolean }): Promise<AgentChatResponse> {
   const res = await fetch('/api/agent/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

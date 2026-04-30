@@ -1,18 +1,120 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Send } from 'lucide-react'
 import Card from './shared/Card'
 import Button from './shared/Button'
 import { postAgentChat, type AgentUiContext, type ChatMessage } from '../api/agent'
 import { cn } from '../utils/cn'
 import { ACCENT } from '../theme'
 
+function formatInline(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g)
+  return parts.map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return <strong key={i} className="font-semibold">{part.slice(2, -2)}</strong>
+    }
+    if (part.startsWith('`') && part.endsWith('`')) {
+      return <code key={i} className="rounded bg-slate-500/10 px-1 py-0.5 font-mono text-[0.9em]">{part.slice(1, -1)}</code>
+    }
+    return <span key={i}>{part}</span>
+  })
+}
+
+function AgentMessageContent({ content, isDark }: { content: string; isDark: boolean }) {
+  const blocks = useMemo(() => {
+    const lines = content.split('\n')
+    const out: React.ReactNode[] = []
+    let i = 0
+
+    while (i < lines.length) {
+      const line = lines[i].trim()
+      if (!line) { i += 1; continue }
+
+      if (line.startsWith('## ')) {
+        out.push(
+          <h3 key={i} className={cn('mt-3 first:mt-0 text-sm font-semibold', isDark ? 'text-sky-100' : 'text-sky-900')}>
+            {formatInline(line.slice(3))}
+          </h3>,
+        )
+        i += 1
+        continue
+      }
+
+      if (line.startsWith('|') && lines[i + 1]?.trim().startsWith('|---')) {
+        const tableLines: string[] = [line]
+        i += 2
+        while (i < lines.length && lines[i].trim().startsWith('|')) {
+          tableLines.push(lines[i].trim())
+          i += 1
+        }
+        const rows = tableLines.map(row => row.split('|').slice(1, -1).map(cell => cell.trim()))
+        const [head, ...body] = rows
+        out.push(
+          <div key={`table-${i}`} className="my-3 overflow-x-auto rounded-lg border border-slate-500/20">
+            <table className="w-full min-w-[26rem] border-collapse text-xs">
+              <thead className={isDark ? 'bg-slate-800/80 text-slate-200' : 'bg-slate-100 text-slate-700'}>
+                <tr>{head.map((cell, idx) => <th key={idx} className="px-3 py-2 text-left font-semibold">{formatInline(cell)}</th>)}</tr>
+              </thead>
+              <tbody>
+                {body.map((row, r) => (
+                  <tr key={r} className={cn('border-t', isDark ? 'border-slate-700/70' : 'border-slate-200')}>
+                    {row.map((cell, c) => <td key={c} className="px-3 py-2 align-top">{formatInline(cell)}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>,
+        )
+        continue
+      }
+
+      if (/^\d+\.\s+/.test(line) || line.startsWith('- ')) {
+        const ordered = /^\d+\.\s+/.test(line)
+        const items: string[] = []
+        while (i < lines.length) {
+          const itemLine = lines[i].trim()
+          if (ordered && /^\d+\.\s+/.test(itemLine)) {
+            items.push(itemLine.replace(/^\d+\.\s+/, ''))
+            i += 1
+            continue
+          }
+          if (!ordered && itemLine.startsWith('- ')) {
+            items.push(itemLine.slice(2))
+            i += 1
+            continue
+          }
+          break
+        }
+        const ListTag = ordered ? 'ol' : 'ul'
+        out.push(
+          <ListTag key={`list-${i}`} className={cn('my-2 space-y-1 pl-5 text-sm', ordered ? 'list-decimal' : 'list-disc')}>
+            {items.map((item, idx) => <li key={idx}>{formatInline(item)}</li>)}
+          </ListTag>,
+        )
+        continue
+      }
+
+      out.push(<p key={i} className="my-2 text-sm leading-relaxed">{formatInline(line)}</p>)
+      i += 1
+    }
+
+    return out
+  }, [content, isDark])
+
+  return <div className="space-y-1">{blocks}</div>
+}
+
 export default function AgentChat({
   theme,
   context,
   compact = false,
+  testMode = false,
+  draftPrompt,
 }: {
   theme: 'dark' | 'light'
   context?: AgentUiContext
   compact?: boolean
+  testMode?: boolean
+  draftPrompt?: string | null
 }) {
   const isDark = theme === 'dark'
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -25,6 +127,10 @@ export default function AgentChat({
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, loading, error])
 
+  useEffect(() => {
+    if (draftPrompt) setInput(draftPrompt)
+  }, [draftPrompt])
+
   const send = useCallback(async () => {
     const text = input.trim()
     if (!text || loading) return
@@ -35,7 +141,7 @@ export default function AgentChat({
     setMessages(thread)
     setLoading(true)
     try {
-      const res = await postAgentChat({ messages: thread, context })
+      const res = await postAgentChat({ messages: thread, context, test_mode: testMode })
       setMessages(prev => [...prev, { role: 'assistant', content: res.content }])
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Request failed')
@@ -43,7 +149,7 @@ export default function AgentChat({
     } finally {
       setLoading(false)
     }
-  }, [context, input, loading, messages])
+  }, [context, input, loading, messages, testMode])
 
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -67,9 +173,16 @@ export default function AgentChat({
       )}
     >
       <header>
-        <h1 className={cn('font-semibold tracking-tight', compact ? 'text-base' : 'text-lg')} style={{ color: isDark ? '#e2e8f0' : undefined }}>
-          OncoGrid AI
-        </h1>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className={cn('font-semibold tracking-tight', compact ? 'text-base' : 'text-lg')} style={{ color: isDark ? '#e2e8f0' : undefined }}>
+              OncoGrid AI
+            </h1>
+            <p className={cn('mt-0.5 text-xs', isDark ? 'text-slate-500' : 'text-slate-500')}>
+              Evidence-backed planning assistant
+            </p>
+          </div>
+        </div>
         {!compact && (
           <p
             className={cn(
@@ -116,16 +229,18 @@ export default function AgentChat({
       >
         <div
           className={cn(
-            'flex-1 overflow-y-auto px-3 py-3 space-y-4',
+            'agent-scroll flex-1 overflow-y-auto px-3 py-3 space-y-4',
             isDark ? 'bg-slate-900/30' : 'bg-slate-50/50',
           )}
         >
           {messages.length === 0 && !loading && (
-            <p className={cn('text-sm', isDark ? 'text-slate-500' : 'text-slate-500')}>
-              {context?.selected_state
-                ? `Ask about ${context.selected_state}'s resource plan, cohort risk, or outreach guidance.`
-                : 'Click a state or ask about resource planning, cohort risk, and screening outreach.'}
-            </p>
+            <div className={cn('rounded-lg border p-3 text-sm', isDark ? 'border-slate-800 bg-slate-950/40 text-slate-400' : 'border-slate-200 bg-white text-slate-600')}>
+              <p>
+                {context?.selected_state
+                  ? `Ask about ${context.selected_state}'s resource plan, cohort risk, or outreach guidance.`
+                  : 'Ask about resource planning, cohort risk, and screening outreach.'}
+              </p>
+            </div>
           )}
           {messages.map((m, i) => (
             <div
@@ -143,13 +258,17 @@ export default function AgentChat({
               >
                 {m.role === 'user' ? 'You' : 'OncoGrid'}
               </span>
-              <div className="whitespace-pre-wrap">{m.content}</div>
+              {m.role === 'assistant' ? (
+                <AgentMessageContent content={m.content} isDark={isDark} />
+              ) : (
+                <div className="whitespace-pre-wrap">{m.content}</div>
+              )}
             </div>
           ))}
           {loading && (
-            <p className={cn('text-sm animate-pulse', isDark ? 'text-slate-500' : 'text-slate-500')}>
-              Working (tools + model may take a minute)...
-            </p>
+            <div className={cn('rounded-lg border px-3 py-2 text-sm animate-pulse', isDark ? 'border-slate-800 bg-slate-950/40 text-slate-400' : 'border-slate-200 bg-white text-slate-500')}>
+              {testMode ? 'Rendering deterministic demo response...' : 'Working through tools and model serving...'}
+            </div>
           )}
           <div ref={bottomRef} />
         </div>
@@ -179,6 +298,7 @@ export default function AgentChat({
               onClick={() => void send()}
               disabled={loading || !input.trim()}
             >
+              <Send className="h-3.5 w-3.5" />
               Send
             </Button>
           </div>
@@ -187,4 +307,3 @@ export default function AgentChat({
     </div>
   )
 }
-

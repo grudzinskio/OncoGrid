@@ -130,6 +130,60 @@ The notebook is designed as a direct operational dashboard and can also feed Lak
 
 ---
 
+## OncoGrid AI Agent (Decision Support Layer)
+
+The agent is the presentation-ready bridge between the dashboard and a real health-system planning workflow. The map, cohort table, forecast chart, and allocation simulator show the evidence; the agent turns that evidence into a defensible action memo a planner can use in a budget meeting.
+
+**Core user question**
+
+> "We have limited screening capacity. Where should we deploy it first, which patients are most likely to be missed, and what policy-backed actions should come with that deployment?"
+
+### What the Agent Does
+
+The current agent is a **dual-evidence healthcare planning assistant** built with Mosaic AI Agent Framework, LangGraph, Databricks Foundation Model APIs, Unity Catalog functions, and Databricks Vector Search.
+
+It grounds every recommendation in two evidence streams:
+
+1. **OncoGrid quantitative evidence** from `query_intelligence_view`
+   - state, cancer site, race, gender
+   - `high_risk_probability`
+   - forecasted incidence rate
+   - `oncogrid_priority`
+
+2. **Policy evidence** from CDC policy retrieval
+   - preferred path: `policy_vector_search` over `cdc_policy_chunks_vs_index`
+   - fallback path: `query_cdc_policy_chunks`
+   - returns policy IDs, titles, URLs, and text snippets for citation
+
+The agent is intentionally not "just a chatbot." It is a governed Databricks model registered as `defibrillating_databricks.cancer_models.oncogrid_agent`, with tool access controlled through Unity Catalog and Vector Search.
+
+### Why It Helps Planners
+
+| Planner pain point | Agent behavior | Why it matters |
+|---|---|---|
+| Data is spread across maps, cohort tables, forecasts, and policy docs | Pulls model scores, forecast burden, and policy guidance into one answer | Reduces time from analysis to action |
+| High-volume regions can hide underserved cohorts | Separates volume-only need from demographic-gap need | Prevents resource plans that optimize only for total case count |
+| Recommendations must be defensible to executives and grant reviewers | Includes data values, cohort labels, and policy citations | Builds trust and supports funding decisions |
+| Users need next steps, not just risk scores | Produces operational actions: where to deploy, who to target, what to monitor | Makes the model useful inside a real workflow |
+
+### Demo Prompt
+
+> "We have one mobile screening unit to deploy in Tennessee next quarter. For lung cancer, which cohort should we prioritize first, why, and what policy-backed actions should we attach to the rollout?"
+
+### High-Impact Agent Improvements
+
+These are realistic next steps that would make the agent stronger without changing the core architecture:
+
+| Improvement | What to add | Why judges should care |
+|---|---|---|
+| Full CDC/state policy corpus | Replace starter policy rows with chunked CDC, NCCCP, USPSTF, and state cancer-plan documents | Makes recommendations more authoritative and citation-rich |
+| Agent answer evaluation | Build a 20-50 question golden set and score groundedness, citation correctness, and actionability with MLflow GenAI evaluation | Shows reliability beyond a single demo |
+| Scenario tool | Add a UC function that calls the allocation simulator weights (`w_vol`, `w_disp`, `w_dist`) and returns top deployment sites | Lets users ask "what if we prioritize equity over volume?" in natural language |
+Human|  approval workflow | Store recommended actions, reviewer notes, and final decision in Lakebase or Delta | Turns the agent from Q&A into an auditable decision-support workflow |
+| Citation strictness | Require every recommendation line to include at least one data field and one policy source, or explicitly say evidence is insufficient | Reduces hallucination risk and improves stakeholder trust |
+
+---
+
 ## Security & Governance (PII Masking Demo)
 
 To showcase governed security controls, we added a masking demo notebook:
@@ -184,7 +238,7 @@ CDC Cancer Data (1M+ rows, 1999–2016)
               ▼                 ▼                       ▼
   [ Spatial Allocation ]  [ OncoGrid AI App ]  [ OncoGrid AI Agent ]
   05c_svi_npi_ingest      FastAPI + React 18   LangGraph · Llama 3.3 70B
-  05b_spatial_allocation  TypeScript + deck.gl UC Function tool
+  05b_spatial_allocation  TypeScript + deck.gl UC funcs + Vector Search
   H3 indexing (res 4)     5 views: Map,        → cancer_models.oncogrid_agent
   screening_facilities    Cohorts, Planner,
     (CMS NPI Registry,    Simulator, Forecast
@@ -219,7 +273,7 @@ This project follows a **unified lakehouse** pattern: governed data and transfor
 - **Curate (Spark on Delta)**: [`notebooks/delta_tables/create_delta_tables.ipynb`](notebooks/delta_tables/create_delta_tables.ipynb) materializes `states_incidence_mortality`, `feature_matrix_by_state`, and `forecast_inputs`.
 - **Transform in place**: **Lakeflow Spark Declarative Pipelines (SDP)** refresh `demographic_risk_profiles_raw` (`01_sdp_data_prep.py`). PySpark in [`04_intelligence_view.py`](notebooks/final_pipeline/04_intelligence_view.py) joins scored cohorts to macro forecast aggregates.
 - **MLflow**: Experiments include **`/Shared/cancer-forecasting`** (time series), **`/Shared/cancer-clustering`**, **`/Shared/micro_risk_classification`** (production PyCaret); **MLflow Model Registry (Unity Catalog)** holds `micro_risk_classifier`, `state_clustering`, `oncogrid_agent`.
-- **Mosaic AI**: **Mosaic AI Agent Framework** — `ResponsesAgent` (MLflow 3) with **UC function** tools and **Databricks Foundation Model APIs** (`databricks-meta-llama-3-3-70b-instruct`) for `cancer_models.oncogrid_agent`, orchestrated with LangGraph.
+- **Mosaic AI**: **Mosaic AI Agent Framework** — `ResponsesAgent` (MLflow 3) with **UC function** tools, **Databricks Vector Search** policy retrieval, and **Databricks Foundation Model APIs** (`databricks-meta-llama-3-3-70b-instruct`) for `cancer_models.oncogrid_agent`, orchestrated with LangGraph.
 - **Serverless compute**: SDP and notebooks run on **serverless** (no persistent cluster management).
 - **Consumption**: **Databricks SQL** warehouse (DBAPI2/OAuth from FastAPI), Delta tables and SQL views, plus the agent for natural-language Q&A over governed data.
 
@@ -241,6 +295,7 @@ flowchart TB
   spatial05c[05c_svi_npi_ingest]
   spatial05b[05b_spatial_allocation]
   allocView[oncogrid_allocation_view]
+  policyChunks[cdc_policy_chunks_Vector_Search]
   agent05[05_oncogrid_agent]
   consumers[SQL_Warehouse_FastAPI]
 
@@ -260,6 +315,7 @@ flowchart TB
   views --> spatial05c
   views --> consumers
   views --> agent05
+  policyChunks --> agent05
   spatial05c --> spatial05b
   spatial05b --> allocView
   agent05 --> consumers
@@ -564,7 +620,7 @@ PyCaret `compare_models()` at state grain (50-row feature matrix). Target: top 2
 | 03 | [`notebooks/final_pipeline/03_pycaret_production.ipynb`](notebooks/final_pipeline/03_pycaret_production.ipynb) | `demographic_risk_profiles_scored`, `cancer_models.micro_risk_classifier` v1 | ✓ Done — Mar 26 2026 |
 | 04 | [`notebooks/final_pipeline/04_intelligence_view.py`](notebooks/final_pipeline/04_intelligence_view.py) | `intelligence_view` (11,254 rows), `oncogrid_query_view` | ✓ Done |
 | 04b | [`notebooks/final_pipeline/04b_correlation_analysis.py`](notebooks/final_pipeline/04b_correlation_analysis.py) | `correlation_metrics` (Pearson + Spearman) | ✓ Done |
-| 05 | [`notebooks/final_pipeline/05_oncogrid_agent.py`](notebooks/final_pipeline/05_oncogrid_agent.py) | `query_intelligence_view` (UC function), `cancer_models.oncogrid_agent` | To run |
+| 05 | [`notebooks/final_pipeline/05_oncogrid_agent.ipynb`](notebooks/final_pipeline/05_oncogrid_agent.ipynb) | `query_intelligence_view`, `query_cdc_policy_chunks`, `cdc_policy_chunks`, `cdc_policy_chunks_vs_index`, `cancer_models.oncogrid_agent` | ✓ Built; serving deployment optional |
 | 05c | [`notebooks/final_pipeline/05c_svi_npi_ingest.py`](notebooks/final_pipeline/05c_svi_npi_ingest.py) | `screening_facilities` (265 NPI providers), `svi_tracts` (83,342 tracts) | ✓ Done |
 | 05b | [`notebooks/final_pipeline/05b_spatial_allocation.py`](notebooks/final_pipeline/05b_spatial_allocation.py) | `candidate_allocation_sites` (48 states), `oncogrid_allocation_view` | ✓ Done |
 | App | [`app/`](app/) | OncoGrid AI web app — FastAPI + React + deck.gl | ✓ Done |
@@ -612,6 +668,7 @@ A full-stack operational intelligence dashboard that surfaces both model layers 
 | `GET /geo-info/assignments/{state}` | Single-state cluster assignment |
 | `POST /simulations/allocate` | What-If spatial optimizer. Accepts `{w_vol, w_disp, w_dist, n_sites, total_machines}`. Returns up to `total_machines` `AllocatedSite` objects (CDC SVI census tract centroids) + 265 `FacilityLocation` objects. Full math: see [Allocation Simulator](#allocation-simulator--full-math). |
 | `GET /simulations/facilities` | All 265 NPI-sourced oncology facility locations |
+| `POST /api/agent/chat` | Sends chat messages to the served OncoGrid Mosaic AI agent endpoint and returns an evidence-backed planning response |
 | `GET /health` | Liveness check |
 
 ### Views
@@ -697,7 +754,7 @@ Key findings from [`notebooks/EDA/EDA_findings.md`](notebooks/EDA/EDA_findings.m
 | **MLflow Experiment Tracking** | **`/Shared/cancer-forecasting`**, **`/Shared/cancer-clustering`**, **`/Shared/micro_risk_classification`** (PyCaret with `log_experiment=False` + manual `mlflow.start_run()` for Serverless `_active_run_stack` workaround). |
 | **MLflow Model Registry (UC)** | `mlflow.set_registry_uri("databricks-uc")`; explicit **`ModelSignature`** via `infer_signature()` on a 100-row prediction batch (PyCaret's `TransformerWrapper` blocks auto-inference). |
 | **Foundation Model APIs** | **`databricks-meta-llama-3-3-70b-instruct`** for the agent; swap endpoint/model via configuration. |
-| **Mosaic AI Agent Framework** | **`ResponsesAgent`** + **`UCFunctionToolkit`** + LangGraph — UC **function** tools over **`oncogrid_query_view`**, not only free-text SQL. |
+| **Mosaic AI Agent Framework** | **`ResponsesAgent`** + **`UCFunctionToolkit`** + LangGraph — UC **function** tools over **`oncogrid_query_view`**, Vector Search over CDC policy chunks, and SQL fallback retrieval. |
 | **UC SQL Functions** | **`query_intelligence_view(state, cancer_site)`** — agent-callable JSON payload from the Intelligence View. |
 | **Databricks SQL** | **SQL warehouse** from FastAPI via **`databricks-sql-connector`** + DBAPI2 + OAuth against Delta-backed views. |
 | **Delta Lake** | Managed tables for curation outputs, `state_forecasts`, scored cohorts, `intelligence_view`; `overwrite` / `overwriteSchema=true` on notebook rebuilds. |
@@ -724,6 +781,7 @@ Key findings from [`notebooks/EDA/EDA_findings.md`](notebooks/EDA/EDA_findings.m
 | `screening_facilities` | 265 | Real oncology practice locations — CMS NPI Registry (taxonomy 207RX0202X, 207RN0300X), batch-geocoded via US Census Geocoder. Columns: `facility_name`, `state`, `longitude`, `latitude`, `npi`, `taxonomy_code`, `h3_index` (res 4), `facility_id`. | `05c_svi_npi_ingest` |
 | `svi_tracts` | 83,342 | CDC SVI 2022 national census tracts. Columns: `fips`, `latitude`, `longitude`, `rpl_themes` (0–1 composite vulnerability), `total_pop`, `state`, `st_abbr`, `county`, `location`. 873 Connecticut rows have NULL lat/lon (filtered at runtime). | `05c_svi_npi_ingest` |
 | `candidate_allocation_sites` | 48 | State centroid coordinates + H3 index + `nearest_facility_dist_km` (Haversine km to nearest NPI facility) + raw Z components (`z_vol_raw`, `z_disp_raw`). | `05b_spatial_allocation` |
+| `cdc_policy_chunks` | Starter corpus | CDC policy chunks for agent retrieval. Seeded with cancer control, screening, equity, breast, colorectal, and lung policy guidance; designed to be replaced with a full policy corpus. | `05_oncogrid_agent` |
 
 ### Views — `defibrillating_databricks.cancer_data`
 
@@ -737,6 +795,7 @@ Key findings from [`notebooks/EDA/EDA_findings.md`](notebooks/EDA/EDA_findings.m
 | Function | Description | Source |
 |---|---|---|
 | `query_intelligence_view(state, cancer_site)` | Agent tool — returns JSON of risk cohorts for given filters, ordered by risk probability | `05_oncogrid_agent` |
+| `query_cdc_policy_chunks(state, cancer_site, keyword, top_k)` | Agent fallback tool — returns policy chunks as JSON when Vector Search is unavailable or empty | `05_oncogrid_agent` |
 
 ### Models — `defibrillating_databricks.cancer_models`
 
@@ -744,7 +803,7 @@ Key findings from [`notebooks/EDA/EDA_findings.md`](notebooks/EDA/EDA_findings.m
 |---|---|---|---|
 | `micro_risk_classifier` | v1 | GBC pipeline, AUC 0.9781, sklearn flavor + UC signature | `03_pycaret_production` |
 | `state_clustering` | v1 | K-Means on state feature vectors | `train_clustering_models.ipynb` |
-| `oncogrid_agent` | v1 | LangGraph ResponsesAgent with UC function tool | `05_oncogrid_agent` |
+| `oncogrid_agent` | v1 | LangGraph ResponsesAgent with UC function tools, CDC policy Vector Search, SQL fallback retrieval, and Databricks Foundation Model API | `05_oncogrid_agent` |
 
 ---
 
@@ -758,8 +817,8 @@ Key findings from [`notebooks/EDA/EDA_findings.md`](notebooks/EDA/EDA_findings.m
 | **MLflow logging pattern** | `log_experiment=False` + manual `mlflow.start_run()` | PyCaret's internal logger calls `.copy()` on Databricks' `ThreadLocalVariable` `_active_run_stack` — this crashes on Serverless. Manual logging bypasses it. |
 | **Model signature for UC registration** | `infer_signature()` on a 100-row prediction batch | UC requires both input and output type specs. Auto-inference fails because PyCaret's `TransformerWrapper` doesn't expose `.predict()` to MLflow. |
 | **Intelligence View split** | `intelligence_view` (Delta) + `oncogrid_query_view` (SQL VIEW) | Delta for fast queries. The VIEW decouples the query interface from storage — adding hospital upload data only requires redefining the VIEW. |
-| **Agent tool as UC function** | `CREATE OR REPLACE FUNCTION` in Unity Catalog | Governed by UC, version-controlled, callable by any notebook or app with EXECUTE permission. |
-| **04/05 notebook split** | `04_intelligence_view.py` separate from `05_oncogrid_agent.py` | Different lifecycles. Failure isolation — a broken agent doesn't wipe the Intelligence View. |
+| **Agent tools as governed retrieval** | `query_intelligence_view` and `query_cdc_policy_chunks` in Unity Catalog, plus Vector Search over `cdc_policy_chunks` | Keeps the agent grounded in governed data and policy evidence instead of free-form model memory. |
+| **04/05 notebook split** | `04_intelligence_view.py` separate from `05_oncogrid_agent.ipynb` | Different lifecycles. Failure isolation — a broken agent doesn't wipe the Intelligence View. |
 | **Haversine over H3 distance** | Haversine great-circle km for all distance calculations | `h3_distance()` is undefined across H3 pentagon boundaries, which occur for Alaska and Hawaii. |
 | **SVI RPL_THEMES for within-state disparity** | Census tract-level CDC SVI replaces state-level GBC average | Measures vulnerability at the individual tract level — targets the most underserved communities within each state, not just the most burdened states overall. |
 | **webglReady via useEffect** | `useEffect(() => setWebglReady(true), [])` instead of `onWebGLInitialized` | `onWebGLInitialized` is a deck.gl v8 API that doesn't exist in v9.2 — silently ignored, keeping `webglReady` stuck at `false` forever. `useEffect` fires after first render when the luma.gl v9 device is ready. |
@@ -777,6 +836,7 @@ Key findings from [`notebooks/EDA/EDA_findings.md`](notebooks/EDA/EDA_findings.m
 | Hospital data uploads | New streaming bronze table ingesting hospital CSV/API uploads | **Lakeflow SDP** (Auto Loader streaming table) |
 | Live Intelligence View | Redefine `oncogrid_query_view` as a live JOIN query | One SQL rewrite in `04_intelligence_view.py` |
 | Agent serving endpoint | `agents.deploy("cancer_models.oncogrid_agent", version="1")` | **Databricks Model Serving** (~15 min to provision) |
+| Agent demo hardening | Capture one polished prompt/response pair and endpoint screenshot for slide 13 | **Mosaic AI Model Serving** + app chat UI |
 | Dashboard | AI/BI Lakeview dashboard on `oncogrid_query_view` | **Databricks AI/BI Dashboards** |
 
 ### Medium-Term (Weeks)
@@ -786,7 +846,8 @@ Key findings from [`notebooks/EDA/EDA_findings.md`](notebooks/EDA/EDA_findings.m
 | Agent Brick (no-code UI) | Wrap agent endpoint in a Supervisor Agent with a Genie Space | **Mosaic AI Agent Bricks** |
 | Natural-language SQL exploration | Genie Space pointed at `oncogrid_query_view` | **Databricks Genie** |
 | Answer quality evaluation | Score agent on a curated Q&A dataset | **MLflow `mlflow.genai.evaluate()`** |
-| Document RAG | Index CDC policy docs; add retrieval step to the agent | **Databricks Vector Search** + Knowledge Assistant |
+| Full policy RAG corpus | Replace starter policy chunks with CDC, USPSTF, NCCCP, and state cancer-plan documents | **Databricks Vector Search** + governed Delta table |
+| Scenario-planning tool | Add an agent tool that calls the allocation simulator and summarizes top sites under different weight settings | **UC SQL Function** or **Model Serving** tool |
 | Conversation memory | Persist multi-turn chat history | **Databricks Lakebase** (managed PostgreSQL) |
 | CI/CD packaging | Declaratively package job DAGs, notebook paths, UC permissions for dev/staging/prod | **Databricks Asset Bundles** (`databricks.yml`) |
 
@@ -814,4 +875,4 @@ The technical pivot is a feature, not a limitation — it demonstrates that the 
 
 ---
 
-*Last updated: April 22, 2026 — Full system rewrite: live row counts from Unity Catalog (screening_facilities=265, svi_tracts=83,342, state_forecasts=79,257, priority distribution counts); complete allocation math with Hamilton rounding, two-level Haversine, greedy 25km spatial dedup; webglReady useEffect fix; Connecticut NULL lat/lon NaN-propagation bug documented; CDC SVI RPL_THEMES vs state-level GBC design decision added; deck.gl v8→v9 API migration documented.*
+*Last updated: April 30, 2026 — Added the agent decision-support narrative, current Mosaic AI + UC function + Vector Search architecture, `/api/agent/chat` endpoint, policy retrieval assets, and high-impact agent improvement backlog.*
