@@ -14,6 +14,8 @@ import { useDemoData } from '../data/DemoDataProvider'
 
 interface ForecastViewProps {
   theme: 'dark' | 'light'
+  preferredState?: string | null
+  preferredCancerSite?: string | null
 }
 
 const COMPARE_COLORS = ['#3b82f6', '#f97316', '#a855f7', '#22c55e', '#ec4899']
@@ -45,7 +47,7 @@ function pctChange(series: ForecastSeries): number | null {
   return ((end - last) / last) * 100
 }
 
-export default function ForecastView({ theme }: ForecastViewProps) {
+export default function ForecastView({ theme, preferredState, preferredCancerSite }: ForecastViewProps) {
   const isDark = theme === 'dark'
   const demoData = useDemoData()
   const { defaultForecastSeries, getForecastFilters, getForecastSeries } = demoData
@@ -66,11 +68,24 @@ export default function ForecastView({ theme }: ForecastViewProps) {
   useEffect(() => {
     getForecastFilters().then(f => {
       setFilters(f)
-      setSelectedState(f.states[0] ?? '')
-      setSelectedSite(f.cancer_sites[0] ?? '')
-      setSelectedGender(f.genders[0] ?? '')
+      const nextState = preferredState && f.states.includes(preferredState) ? preferredState : f.states[0] ?? ''
+      const nextSite = preferredCancerSite && f.cancer_sites.includes(preferredCancerSite) ? preferredCancerSite : f.cancer_sites[0] ?? ''
+      const nextGender = f.genders.includes('Male and Female') ? 'Male and Female' : f.genders[0] ?? ''
+      setSelectedState(nextState)
+      setSelectedSite(nextSite)
+      setSelectedGender(nextGender)
     }).catch(console.error)
-  }, [getForecastFilters])
+  }, [getForecastFilters, preferredCancerSite, preferredState])
+
+  useEffect(() => {
+    if (!filters) return
+    if (preferredState && filters.states.includes(preferredState)) {
+      setSelectedState(preferredState)
+    }
+    if (preferredCancerSite && filters.cancer_sites.includes(preferredCancerSite)) {
+      setSelectedSite(preferredCancerSite)
+    }
+  }, [filters, preferredCancerSite, preferredState])
 
   useEffect(() => {
     if (!defaultForecastSeries || series) return
@@ -109,7 +124,7 @@ export default function ForecastView({ theme }: ForecastViewProps) {
   const chartData = series?.data_points.map(p => ({
     year: p.year,
     historical: !p.is_forecast ? p.age_adjusted_rate : undefined,
-    forecast: p.is_forecast ? p.age_adjusted_rate : undefined,
+    forecast: p.is_forecast || p.year === lastHistoricalYear ? p.age_adjusted_rate : undefined,
     upper: p.is_forecast && p.rate_upper != null ? p.rate_upper : undefined,
     lower: p.is_forecast && p.rate_lower != null ? p.rate_lower : undefined,
   })) ?? []
@@ -135,6 +150,20 @@ export default function ForecastView({ theme }: ForecastViewProps) {
   const forecastPoints = series?.data_points.filter(p => p.is_forecast) ?? []
   const currentRate = historicalPoints[historicalPoints.length - 1]?.age_adjusted_rate ?? null
   const forecastEnd = forecastPoints[forecastPoints.length - 1]?.age_adjusted_rate ?? null
+  const yDomain = useMemo(() => {
+    if (!series) return ['auto', 'auto'] as [number | 'auto', number | 'auto']
+    const values = series.data_points
+      .map(p => p.age_adjusted_rate)
+      .filter((v): v is number => Number.isFinite(v))
+    if (!values.length) return ['auto', 'auto'] as [number | 'auto', number | 'auto']
+    const min = Math.min(...values)
+    const max = Math.max(...values)
+    const spread = Math.max(max - min, 1)
+    return [
+      Math.max(0, Math.floor((min - spread * 0.18) * 10) / 10),
+      Math.ceil((max + spread * 0.18) * 10) / 10,
+    ] as [number, number]
+  }, [series])
 
   const tooltipStyle = {
     backgroundColor: isDark ? '#1e293b' : '#ffffff',
@@ -297,6 +326,8 @@ export default function ForecastView({ theme }: ForecastViewProps) {
                 <ComposedChart data={chartData} margin={{ top: 8, right: 24, left: 0, bottom: 8 }}>
                   <XAxis dataKey="year" tick={{ fontSize: 11, fill: isDark ? '#94a3b8' : '#475569' }} axisLine={false} tickLine={false} />
                   <YAxis
+                    domain={yDomain}
+                    allowDataOverflow={false}
                     tick={{ fontSize: 11, fill: isDark ? '#94a3b8' : '#475569' }}
                     axisLine={false} tickLine={false}
                     label={{ value: 'Rate / 100K', angle: -90, position: 'insideLeft', fill: isDark ? '#64748b' : '#94a3b8', fontSize: 10 }}

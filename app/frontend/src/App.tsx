@@ -307,13 +307,21 @@ export default function App() {
 
       {activeView === 'planner' && (
         <div className={`absolute inset-0 overflow-auto panel-scroll ${theme === 'dark' ? 'bg-surface-1' : 'bg-slate-100'}`}>
-          <ResourcePlanner theme={theme} onSimulationResult={handleSimulationResult} />
+          <ResourcePlanner
+            theme={theme}
+            onSimulationResult={handleSimulationResult}
+            preferredState={selectedState}
+          />
         </div>
       )}
 
       {activeView === 'forecast' && (
         <div className={`absolute inset-0 overflow-auto panel-scroll ${theme === 'dark' ? 'bg-surface-1' : 'bg-slate-100'}`}>
-          <ForecastView theme={theme} />
+          <ForecastView
+            theme={theme}
+            preferredState={selectedState}
+            preferredCancerSite={selectedCancerSite}
+          />
         </div>
       )}
     </Layout>

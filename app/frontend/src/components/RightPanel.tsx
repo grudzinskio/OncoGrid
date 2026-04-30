@@ -13,9 +13,10 @@ export default function RightPanel({ open, onClose, children, theme, stateName }
   return (
     <aside
       className={`
-        shrink-0 flex flex-col overflow-hidden
-        transition-all duration-300 ease-in-out
-        ${open ? 'w-[28rem] translate-x-0' : 'w-0 translate-x-full border-l-0'}
+        absolute right-0 top-0 bottom-0 z-40 w-[28rem] max-w-[min(28rem,calc(100vw-4.5rem))]
+        flex flex-col overflow-hidden
+        transform transition-transform duration-300 ease-in-out
+        ${open ? 'translate-x-0' : 'translate-x-full pointer-events-none'}
         ${isDark
           ? 'border-l border-sky-900/40 bg-[#07101d]/95 backdrop-blur-sm'
           : 'border-l border-slate-200 bg-white/95 backdrop-blur-sm'}

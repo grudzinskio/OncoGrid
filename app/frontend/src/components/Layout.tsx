@@ -47,10 +47,10 @@ export default function Layout({
         />
         <main className="flex-1 overflow-hidden relative">
           {children}
+          <RightPanel open={rightPanelOpen} onClose={onClosePanel} theme={theme} stateName={selectedState}>
+            {rightPanelContent}
+          </RightPanel>
         </main>
-        <RightPanel open={rightPanelOpen} onClose={onClosePanel} theme={theme} stateName={selectedState}>
-          {rightPanelContent}
-        </RightPanel>
       </div>
     </div>
   )

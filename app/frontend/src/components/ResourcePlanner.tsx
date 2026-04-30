@@ -47,9 +47,10 @@ function exportCsv(rows: PlannerRow[], state: string) {
 interface ResourcePlannerProps {
   theme: 'dark' | 'light'
   onSimulationResult?: (sites: AllocatedSite[], facilities: FacilityLocation[], result?: AllocationResponse) => void
+  preferredState?: string | null
 }
 
-export default function ResourcePlanner({ theme, onSimulationResult }: ResourcePlannerProps) {
+export default function ResourcePlanner({ theme, onSimulationResult, preferredState }: ResourcePlannerProps) {
   const isDark = theme === 'dark'
   const {
     defaultAllocation,
@@ -107,6 +108,12 @@ export default function ResourcePlanner({ theme, onSimulationResult }: ResourceP
     setStates(cachedStates)
     if (!selectedState && cachedStates.length > 0) setSelectedState(cachedStates[0])
   }, [cachedStates, selectedState])
+
+  useEffect(() => {
+    if (preferredState && states.includes(preferredState)) {
+      setSelectedState(preferredState)
+    }
+  }, [preferredState, states])
 
   useEffect(() => {
     if (!selectedState) return
